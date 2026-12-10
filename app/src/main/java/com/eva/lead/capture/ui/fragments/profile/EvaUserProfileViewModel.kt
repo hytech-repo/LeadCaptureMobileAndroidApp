@@ -10,8 +10,8 @@ import kotlinx.coroutines.launch
 
 class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
-    fun checkExhibitor(leadCode: String): Flow<Exhibitor?> {
-        return repositoryDb.getExhibitorByLeadCode(leadCode)
+    fun checkExhibitor(licenseCode: String): Flow<Exhibitor?> {
+        return repositoryDb.getExhibitorByLicenseCode(licenseCode)
     }
 
     fun getLeadList(): Flow<List<EvaLeadData>?> {
@@ -20,6 +20,7 @@ class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
     fun clearAllData() {
         viewModelScope.launch {
+            repositoryDb.executeRawQuery("delete from exhibitor")
             repositoryDb.executeRawQuery("delete from lead_data")
             repositoryDb.executeRawQuery("delete from audio_recording")
             repositoryDb.executeRawQuery("delete from device_information")

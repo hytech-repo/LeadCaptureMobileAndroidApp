@@ -10,14 +10,21 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.toColor
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
+import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.databinding.FragmentEvaHomeBinding
+import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.RoundedBarChartRenderer
+import com.eva.lead.capture.utils.correctMalformedUrl
+import com.eva.lead.capture.utils.loadImageFromUrl
 import com.eva.lead.capture.utils.toColor
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -36,11 +43,13 @@ import java.util.Date
 import java.util.HashMap
 import java.util.HashSet
 import java.util.Locale
+import kotlin.text.get
 
 class EvaHomeFragment :
     BaseFragment<FragmentEvaHomeBinding, EvaHomeViewModel>(EvaHomeViewModel::class.java) {
     private lateinit var mContext: Context
     private var leadList: List<EvaLeadData>? = mutableListOf()
+    private var licenseCode: String? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -57,9 +66,51 @@ class EvaHomeFragment :
     }
 
     override fun startWorking(savedInstanceState: Bundle?) {
+        this.initRepo()
         this.initView()
         this.initListener()
+        this.initObserver()
         this.fetchLeadInfo()
+    }
+
+    private fun initRepo() {
+        val token = prefManager.get(AppConstants.USER_TOKEN, "")
+        RetrofitClient.setAuthTokenProvider { token }
+    }
+
+    private fun initView() {
+        binding.incToolbar.tvTitle.text = "Home"
+        licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
+    }
+
+    private fun initListener() {
+        binding.cvTotalLead.setOnClickListener {
+//            if (!leadList.isNullOrEmpty()) {
+            findNavController().navigate(R.id.action_homeFragment_to_evaLeadListFragment)
+//            }
+        }
+        binding.incToolbar.ivUserImage.setOnClickListener {
+            findNavController().navigate(R.id.action_homeFragment_to_evaUserProfileFragment)
+        }
+    }
+
+    private fun initObserver() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.checkExhibitor(licenseCode!!).collect {
+                    if (it != null) {
+                        showExhibitorDetail(it)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showExhibitorDetail(exhibitor: Exhibitor) {
+        binding.tvBoothName.text = exhibitor.boothName
+        binding.tvBoothNumber.text = "Booth No: ${exhibitor.boothNumber}"
+        binding.ivBoothLogo.loadImageFromUrl(exhibitor.boothLogo?.correctMalformedUrl()?: "")
+        binding.ivBoothBanner.loadImageFromUrl(exhibitor.boothBanner?.correctMalformedUrl()?: "")
     }
 
     override fun onResume() {
@@ -198,21 +249,6 @@ class EvaHomeFragment :
             binding.tvNoLead.text = mContext.getString(R.string.doing_good_msg)
         } else {
             binding.tvNoLead.text = mContext.getString(R.string.no_lead_yet)
-        }
-    }
-
-    private fun initView() {
-        binding.incToolbar.tvTitle.text = "Home"
-    }
-
-    private fun initListener() {
-        binding.cvTotalLead.setOnClickListener {
-//            if (!leadList.isNullOrEmpty()) {
-                findNavController().navigate(R.id.action_homeFragment_to_evaLeadListFragment)
-//            }
-        }
-        binding.incToolbar.ivUserImage.setOnClickListener {
-            findNavController().navigate(R.id.action_homeFragment_to_evaUserProfileFragment)
         }
     }
 }

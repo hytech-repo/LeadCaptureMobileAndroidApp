@@ -40,7 +40,7 @@ object CustomToast {
                         R.color.toast_error_bg
                     )
                 )
-                imageView.setImageResource(R.drawable.ic_cancel_circle)
+                imageView.setImageResource(R.drawable.ic_circle_info)
             }
 
             ToastType.WARNING -> {

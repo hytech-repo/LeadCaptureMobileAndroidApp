@@ -28,17 +28,17 @@ activityCompose = "1.8.0"
 composeBom = "2024.09.00"
 camera = "1.4.1"
 mlbarcode = "17.3.0"
-mltextrecog = "16.0.0"
-googleCloudSpeech = "4.70.0"
+mltextrecog = "16.0.1"
+googleCloudSpeech = "4.99.0"
 mpandroidchart = "v3.1.0"
 zxing-android = "4.3.0"
 worker = "2.9.0"
-desuger = "2.0.3"
+#desuger = "2.0.3"
 mail = "1.6.8"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
-androidx-desuger = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desuger" }
+#androidx-desuger = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desuger" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }

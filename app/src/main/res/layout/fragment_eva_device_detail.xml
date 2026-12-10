@@ -132,6 +132,7 @@
                 android:fontFamily="@font/sf_pro_regular"
                 android:hint="Device Name"
                 android:inputType="text"
+                android:enabled="false"
                 android:paddingHorizontal="15dp"
                 android:paddingVertical="13dp"
                 android:text="Apple 16"
@@ -168,7 +169,7 @@
                 android:backgroundTint="@color/primary_color"
                 android:gravity="center"
                 android:padding="13dp"
-                android:text="Save"
+                android:text="@string/eva_continue"
                 android:textColor="#FFFFFF"
                 android:textStyle="bold" />
 

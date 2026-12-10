@@ -5,70 +5,116 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "exhibitor", indices = [Index(value = ["lead_code", "user_id"], unique = true)])
+@Entity(
+    tableName = "exhibitor",
+    primaryKeys = ["license_unique_code", "user_unique_id", "exhibitor_unique_id"],
+    indices = [Index(
+        value = ["license_unique_code", "user_unique_id", "exhibitor_unique_id"],
+        unique = true
+    )]
+)
 data class Exhibitor(
-    @PrimaryKey(autoGenerate = false)
+//    @PrimaryKey(autoGenerate = false)
     var id: Int? = null,
-    @ColumnInfo("lead_code")
-    var leadCode: String? = null,
+
+    // License Detail
+    @ColumnInfo("license_code")
+    var licenseCode: String? = null,
+    @ColumnInfo("license_id")
+    val licenseId: Int? = null,
+    @ColumnInfo("license_unique_code")
+    var licenseUniqueCode: String = "",
+    @ColumnInfo("license_type")
+    var licenseType: String? = null,
+    @ColumnInfo("license_status")
+    var licenseStatus: String? = null,
+    @ColumnInfo("valid_from")
+    var validFrom: String? = null,
+    @ColumnInfo("valid_to")
+    var validTo: String? = null,
+
+    // Staff User detail
     @ColumnInfo("user_id")
-    val userId: String? = null,
-    @ColumnInfo("first_name")
-    var firstName: String? = null,
-    @ColumnInfo("last_name")
-    var lastName: String? = null,
+    var userId: Int? = null,
+    @ColumnInfo("user_unique_id")
+    var userUniqueId: String = "",
+    @ColumnInfo("firstName")
+    var userFirstName: String? = null,
+    @ColumnInfo("lastName")
+    var userLastName: String? = null,
     @ColumnInfo("email")
-    var email: String? = null,
-    @ColumnInfo("device_name")
-    var deviceName: String? = null
+    var userEmail: String? = null,
+
+    // Exhibitor detail
+    @ColumnInfo("exhibitor_Id")
+    var exhibitorId: Int? = null,
+    @ColumnInfo("exhibitor_unique_id")
+    var exhibitorUniqueId: String = "",
+    @ColumnInfo("exhibitor_title")
+    var exhibitorTitle: String? = null,
+    @ColumnInfo("exhibitor_logo")
+    var exhibitorLogo: String? = null,
+    @ColumnInfo("exhibitor_status")
+    var exhibitorStatus: Int? = null,
+
+    // booth details
+    @ColumnInfo("booth_Id")
+    var boothId: Int? = null,
+    @ColumnInfo("booth_unique_id")
+    var boothUniqueId: String? = null,
+    @ColumnInfo("booth_number")
+    var boothNumber: String? = null,
+    @ColumnInfo("booth_name")
+    var boothName: String? = null,
+    @ColumnInfo("booth_description")
+    var boothDesc: String? = null,
+    @ColumnInfo("booth_tags")
+    var boothTags: String? = null,
+    @ColumnInfo("booth_logo")
+    var boothLogo: String? = null,
+    @ColumnInfo("booth_banner")
+    var boothBanner: String? = null,
+    @ColumnInfo("booth_videoFile")
+    var boothVideoFile: String? = null,
+    @ColumnInfo("booth_videoUrl")
+    var boothVideoUrl: String? = null,
+    @ColumnInfo("booth_videoType")
+    var boothVideoType: String? = null,
+    @ColumnInfo("booth_status")
+    var boothStatus: Int? = null,
+
+    // Event Details
+    @ColumnInfo("event_Id")
+    var eventId: Int? = null,
+    @ColumnInfo("event_unique_id")
+    var eventUniqueId: String? = null,
+    @ColumnInfo("event_title")
+    var eventName: String? = null,
+    @ColumnInfo("event_description")
+    var eventDesc: String? = null,
+    @ColumnInfo("event_logo")
+    var eventLogo: String? = null,
+    @ColumnInfo("event_banner")
+    var eventBanner: String? = null,
+    @ColumnInfo("event_venue")
+    var eventVenue: String? = null,
+    @ColumnInfo("event_street")
+    var eventStreet: String? = null,
+    @ColumnInfo("event_city")
+    var eventCity: String? = null,
+    @ColumnInfo("event_state")
+    var eventState: String? = null,
+    @ColumnInfo("event_starts_at")
+    var eventStartsAt: String? = null,
+    @ColumnInfo("event_ends_at")
+    var eventEndsAt: String? = null,
+    @ColumnInfo("event_timezone")
+    var eventTimeZone: String? = null,
+    @ColumnInfo("event_tz_abbr")
+    var eventTzAbbr: String? = null,
+    @ColumnInfo("event_status")
+    var eventStatus: Int? = null,
+    @ColumnInfo("permissions")
+    var permissions: String? = null
 )
-
-fun Exhibitor.generateUpdateQuery(): String {
-    val updates = mutableListOf<String>()
-
-    this.leadCode.let { updates.add("lead_code = '$it'") }
-    this.userId.let { updates.add("user_id = '$it'") }
-    this.firstName.let { updates.add("first_name = '$it'") }
-    this.lastName.let { updates.add("last_name = '$it'") }
-    this.email.let { updates.add("email = '$it'") }
-    this.deviceName.let { updates.add("device_name = '$it'") }
-
-    if (updates.isEmpty()) return ""
-
-    val setClause = updates.joinToString(", ")
-    return "update exhibitor SET $setClause WHERE lead_code = '${this.leadCode}'"
-}
-
-val leadIds = listOf(
-    "LC001", "LC002", "LC003", "LC004", "LC005", "LC006",
-    "LC007", "LC008", "LC009", "LC0010", "LC0011", "LC0012",
-    "LC0013"
-)
-val firstNames = listOf(
-    "Rajeev", "Damnish", "Neeraj", "Pramil", "Matt", "Gaurav",
-    "Darrean", "Jason", "Gil", "Avin", "Mehdi", "Murali",
-    "Manoj"
-)
-val lastNames = listOf(
-    "Gupta", "Kumar", "Garg", "Verma", "Peterson", "Chawla",
-    "Janes", "Luu", "Gonzalez", "Kumar", "Raza", "Puttaparthi",
-    "Vyas"
-)
-val emails = listOf(
-    "rg@aplusify.com", "dk@maplelms.com", "garg@hytechpro.com", "pramil@maplelms.com",
-    "matt@maplelms.com", "gaurav@ablypro.com", "darrean@maplelms.com", "jason.l@ablypro.com",
-    "gil@evareg.com", "avi@maplelms.com", "mehdi@evareg.com", "murali@ablypro.com",
-    "manoj.vyas@hytechpro.com"
-)
-
-val exhibitors = leadIds.mapIndexed { index, leadCode ->
-    Exhibitor(
-        leadCode = leadCode,
-        userId = "U_00${index + 1}", // example userId
-        firstName = firstNames.getOrNull(index),
-        lastName = lastNames.getOrNull(index),
-        email = emails.getOrNull(index),
-//        deviceName = "Device_${index + 1}" // example device name
-    )
-}
 

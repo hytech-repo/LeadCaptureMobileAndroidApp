@@ -1,22 +1,29 @@
 package com.eva.lead.capture.ui.fragments.activatelicense
 
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.constraintlayout.motion.widget.MotionLayout
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
+import com.eva.lead.capture.data.remote.RetrofitClient
+import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaEventActivationBinding
+import com.eva.lead.capture.domain.model.LicenseActivateRequest
+import com.eva.lead.capture.domain.model.LicenseActivationData
+import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.ui.base.BaseFragment
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
+import com.eva.lead.capture.utils.DeviceInfoUtil
+import com.eva.lead.capture.utils.correctMalformedUrl
+import com.eva.lead.capture.utils.handleFailure
+import com.eva.lead.capture.utils.hasInternet
+import com.eva.lead.capture.utils.loadImageFromUrl
+import com.eva.lead.capture.utils.observe
 
 private const val ARG_PARAM1 = "param1"
 private const val ARG_PARAM2 = "param2"
@@ -31,6 +38,7 @@ class EvaEventActivationFragment :
         EvaActivateLicenseViewModel::class.java
     ) {
     private lateinit var mContext: Context
+    private var licenseData: LicenseVerificationData? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -47,27 +55,89 @@ class EvaEventActivationFragment :
     }
 
     override fun startWorking(savedInstanceState: Bundle?) {
+        this.initBundle()
+        this.initRepo()
         this.initView()
+        this.initObserver()
         this.initListener()
         this.fetchExhibitorFromDb()
     }
 
-    private fun initView() {
-
-    }
-
-    private fun fetchExhibitorFromDb() {
-        lifecycleScope.launch {
-            val code = prefManager.get(AppConstants.LEAD_CODE, "")
-            val exhibitor = viewModel.checkExhibitor(code).firstOrNull()
-            if (exhibitor != null) {
-                showDetailOnUI(exhibitor)
+    private fun initBundle() {
+        if (arguments != null) {
+            licenseData = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requireArguments().getParcelable(
+                    "license_detail",
+                    LicenseVerificationData::class.java
+                )
+            } else {
+                requireArguments().getParcelable("license_detail")
             }
         }
     }
 
+    private fun initRepo() {
+        val repository = AuthRepositoryImpl(RetrofitClient.apiService)
+        viewModel.initRepository(repository)
+    }
+
+    private fun initView() {
+        licenseData?.let {
+            val staff = it.staff
+            if (staff != null) {
+                val firstName = staff.firstName
+                val lastName = staff.lastName
+                binding.tvUserName.text = "$firstName $lastName"
+                binding.tvEventTitle.text = "${it.exhibitor?.exhibitorTitle}"
+            }
+            val url = it.exhibitor?.logo ?: ""
+            binding.ivLogo.loadImageFromUrl(url.correctMalformedUrl(), R.drawable.ic_logo_orange)
+            binding.tvNotice.text = it.notice
+        }
+    }
+
+    private fun fetchExhibitorFromDb() {
+//        lifecycleScope.launch {
+//            val code = prefManager.get(AppConstants.LEAD_CODE, "")
+//            val exhibitor = viewModel.checkExhibitor(code).firstOrNull()
+//            if (exhibitor != null) {
+//                showDetailOnUI(exhibitor)
+//            }
+//        }
+    }
+
     private fun showDetailOnUI(exhibitor: Exhibitor) {
-        binding.tvUserName.text = "${exhibitor.firstName} ${exhibitor.lastName}"
+//        binding.tvUserName.text = "${exhibitor.firstName} ${exhibitor.lastName}"
+    }
+
+    private fun initObserver() {
+        viewModel.apply {
+            observe(activateLicense) {
+                saveLicenseDetailAndMoveToNext(it)
+            }
+            observe(failure) {
+                handleFailure(it.exception)
+                if (it.serviceName == "license_activate") {
+                    findNavController().popBackStack()
+                }
+            }
+        }
+    }
+
+    private fun saveLicenseDetailAndMoveToNext(license: LicenseActivationData) {
+        this.saveDetailIntoDb(license)
+        this.navigateToOtherScreen(license.license?.uniqueCode)
+    }
+
+    private fun saveDetailIntoDb(license: LicenseActivationData) {
+        val session = license.session
+        prefManager.put(AppConstants.LICENSE_CODE, license.license?.uniqueCode)
+        prefManager.put(AppConstants.LICENSE_ACTIVATED, true)
+        prefManager.put(AppConstants.USER_TOKEN, session?.accessToken)
+        prefManager.put(AppConstants.TOKEN_EXPIRY, session?.expiresIn)
+        prefManager.put(AppConstants.REFRESH_TOKEN, session?.refreshToken)
+        RetrofitClient.setAuthTokenProvider { session?.accessToken }
+        viewModel.insertLicenseDetailIntoDB(license)
     }
 
     private fun initListener() {
@@ -89,13 +159,7 @@ class EvaEventActivationFragment :
 
             override fun onTransitionCompleted(motionLayout: MotionLayout?, currentId: Int) {
                 if (currentId == R.id.end) {
-                    binding.btnActivate.slideLayout.isInteractionEnabled = false
-                    prefManager.put(AppConstants.LICENSE_ACTIVATED, true)
-
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        navigateToOtherScreen()
-                    }, 2000)
-
+                    callApiForActivateLicense()
                 }
             }
 
@@ -104,14 +168,30 @@ class EvaEventActivationFragment :
             ) {
             }
         })
-
-//        binding.btnActivate.slideLayout.setOnClickListener {
-//            navigateToOtherScreen()
-//        }
     }
 
-    private fun navigateToOtherScreen() {
-        findNavController().navigate(R.id.action_eventActivationFragment_to_evaDeviceDetailFragment)
+    private fun callApiForActivateLicense() {
+        binding.btnActivate.slideLayout.isInteractionEnabled = false
+        prefManager.put(AppConstants.LICENSE_ACTIVATED, true)
+        val deviceId = DeviceInfoUtil.getDeviceId(mContext)
+        val deviceName = DeviceInfoUtil.getDeviceName()
+        val deviceInfo = DeviceInfoUtil.getDeviceInfoString(mContext)
+        val request =
+            LicenseActivateRequest(licenseData?.activationTicket, deviceId, deviceName, deviceInfo)
+        viewModel.callLicenseActivateApi(request)
+    }
+
+    private fun navigateToOtherScreen(licenseCode: String?) {
+        val bundle = Bundle()
+        bundle.putString("license_code", licenseCode)
+        findNavController().navigate(
+            R.id.action_eventActivationFragment_to_evaDeviceDetailFragment,
+            bundle
+        )
+//        val intent = Intent(mContext, EventHostActivity::class.java)
+//        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+//        mContext.startActivity(intent)
+//        requireActivity().overridePendingTransition(0, 0)
     }
 
     companion object {
@@ -123,7 +203,6 @@ class EvaEventActivationFragment :
          * @param param2 Parameter 2.
          * @return A new instance of fragment EvaEventActivationFragment.
          */
-        // TODO: Rename and change types and number of parameters
         @JvmStatic
         fun newInstance(param1: String, param2: String) =
             EvaEventActivationFragment().apply {

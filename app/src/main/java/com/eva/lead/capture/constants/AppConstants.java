@@ -5,8 +5,9 @@ public class AppConstants {
 
     public static String APP_PREF = "app-pref";
 
-    public static String LEAD_CODE = "lead_code";
+    public static String LICENSE_CODE = "license_code";
     public static String LICENSE_ACTIVATED = "license_accepted";
+    public static String USER_TOKEN = "user_token";
     public static String APP_LANGUAGE = "app_lang";
     public static String USER_ID = "user_id";
     public static String FIRST_NAME = "first_name";
@@ -21,6 +22,7 @@ public class AppConstants {
     public static String EVENT_NAME = "event_name";
     public static String EVENT_IMAGE = "event_image";
     public static final String BASE_URL = "server_url";
+    public static String EVA_DEVICE_ID = "eva_lead_device_id";
 
     // checkin type ()
     public static int ONLY_CHECKIN = 0;

@@ -53,11 +53,11 @@ class EvaUserProfileFragment :
 
     override fun startWorking(savedInstanceState: Bundle?) {
         (requireActivity() as EventHostActivity).showHideBottomNavBar(false)
-        setupToolbar()
-        setupRecyclerView()
-        setupInfoCard()
-        setupListeners()
-        fetchExhibitorFromDb()
+        this.setupToolbar()
+        this.setupRecyclerView()
+        this.setupInfoCard()
+        this.setupListeners()
+        this.fetchExhibitorFromDb()
     }
 
     private fun setupToolbar() {
@@ -130,12 +130,12 @@ class EvaUserProfileFragment :
         binding.incUserInfo.tvEdit.setOnClickListener {
             exhibitorData?.let { exhibitor ->
                 val bundle = Bundle().apply {
-                    putString("lead_code", exhibitor.leadCode)
-                    putString("first_name", exhibitor.firstName)
-                    putString("last_name", exhibitor.lastName)
-                    putString("email", exhibitor.email)
-                    putString("device", exhibitor.deviceName)
-                    putString("user_id", exhibitor.userId)
+//                    putString("lead_code", exhibitor.leadCode)
+//                    putString("first_name", exhibitor.firstName)
+//                    putString("last_name", exhibitor.lastName)
+//                    putString("email", exhibitor.email)
+//                    putString("device", exhibitor.deviceName)
+//                    putString("user_id", exhibitor.userId)
                 }
                 findNavController().navigate(
                     R.id.action_evaUserProfileFragment_to_evaEditProfileFragment,
@@ -188,7 +188,7 @@ class EvaUserProfileFragment :
             prefManager.remove(AppConstants.USER_ID)
             prefManager.remove(AppConstants.FIRST_NAME)
             prefManager.remove(AppConstants.LAST_NAME)
-            prefManager.remove(AppConstants.LEAD_CODE)
+            prefManager.remove(AppConstants.LICENSE_CODE)
             prefManager.remove(AppConstants.USER_EMAIL)
             prefManager.remove(AppConstants.REFRESH_TOKEN)
             hideProgressDialog()
@@ -204,7 +204,7 @@ class EvaUserProfileFragment :
 
     private fun fetchExhibitorFromDb() {
         lifecycleScope.launch {
-            val leadCode = prefManager.get(AppConstants.LEAD_CODE, "")
+            val leadCode = prefManager.get(AppConstants.LICENSE_CODE, "")
             val exhibitor = viewModel.checkExhibitor(leadCode).firstOrNull()
             exhibitor?.let { showDetailOnUI(it) }
             val leads = viewModel.getLeadList().firstOrNull()
@@ -232,11 +232,11 @@ class EvaUserProfileFragment :
         exhibitorData = exhibitor
 
         binding.incUserInfo.apply {
-            val initials = exhibitor.firstName?.firstOrNull()?.uppercaseChar()?.toString() ?: ""
+            val initials = exhibitor.userFirstName?.firstOrNull()?.uppercaseChar()?.toString() ?: ""
             tvProfile.text = initials
-            tvUserName.text = "${exhibitor.firstName.orEmpty()} ${exhibitor.lastName.orEmpty()}"
-            tvEmail.text = exhibitor.email
-            tvDeviceName.text = exhibitor.deviceName.orEmpty()
+            tvUserName.text = "${exhibitor.userFirstName.orEmpty()} ${exhibitor.userLastName.orEmpty()}"
+            tvEmail.text = exhibitor.userEmail
+//            tvDeviceName.text = exhibitor.deviceName.orEmpty()
         }
     }
 

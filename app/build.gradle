@@ -10,12 +10,12 @@ plugins {
 
 android {
     namespace 'com.eva.lead.capture'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.eva.lead.capture"
         minSdk 24
-        targetSdk 36
+        targetSdk 37
         versionCode 3
         versionName "1.1"
 
@@ -50,6 +50,25 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    flavorDimensions = ["client"]
+    productFlavors {
+        evaProd {
+            applicationId "com.eva.lead.capture"
+            versionCode 37
+            versionName "26.11.1"
+            dimension "client"
+            resValue "string", "app_name", "LeadCapture"
+            buildConfigField("String", "BASE_URL", '"https://evaleads-dev.evareg.com"')
+        }
+        evaStage {
+            applicationId "com.eva.lead.capture"
+            versionCode 20
+            versionName "26.05.1"
+            dimension "client"
+            resValue "string", "app_name", "LeadCapture"
+            buildConfigField("String", "BASE_URL", '"https://evaleads-dev.stage.evareg.com"')
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -58,7 +77,7 @@ android {
         // This allows using Java 8+ APIs such as LocalDate, LocalTime, Optional, Stream, etc.
         // on devices running API 24+ (our minSdk is 24).
         // Without this, APIs like LocalDate would crash on devices < API 26.
-        coreLibraryDesugaringEnabled true
+//        coreLibraryDesugaringEnabled false
     }
     kotlin {
         compilerOptions {
@@ -69,6 +88,7 @@ android {
         buildConfig = true
         viewBinding = true
         compose = true
+        resValues = true
     }
     packagingOptions {
         resources {
@@ -95,7 +115,7 @@ dependencies {
 
     // Required library for core library desugaring
     // Provides backport implementations of Java 8+ APIs for older Android versions
-    coreLibraryDesugaring libs.androidx.desuger
+//    coreLibraryDesugaring libs.androidx.desuger
 
     //jetpack compose dependencies
     implementation libs.androidx.activity.compose

@@ -1,5 +1,6 @@
 package com.eva.lead.capture.data.remote
 
+import com.eva.lead.capture.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -31,7 +32,7 @@ object RetrofitClient {
 
     // Retrofit instance (baseUrl dummy, overridden by HostSelectionInterceptor)
     private val retrofit: Retrofit = Retrofit.Builder()
-        .baseUrl(BASE_URL) // dummy, actual comes from interceptor
+        .baseUrl(BuildConfig.BASE_URL) // dummy, actual comes from interceptor
         .client(okHttpClient)
         .addConverterFactory(GsonConverterFactory.create())
         .build()

@@ -7,6 +7,11 @@ open class AppException(
 ) : Exception(message)
 
 
+class EvaApiFailure(
+    val serviceName: String,
+    val exception: Exception
+)
+
 class WebServiceFailure {
     class NoNetworkFailure(
         msg: String = "No network connection",

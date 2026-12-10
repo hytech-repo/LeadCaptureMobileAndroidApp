@@ -34,7 +34,7 @@ class MainActivity : BaseActivity() {
 
     private fun handleNavigation() {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
-        val leadCode = prefManager.get(AppConstants.LEAD_CODE, "")
+        val leadCode = prefManager.get(AppConstants.LICENSE_CODE, "")
         if (leadCode.isNotEmpty()) {
             val isLicenseActivate = prefManager.get(AppConstants.LICENSE_ACTIVATED, false)
             if (!isLicenseActivate) {

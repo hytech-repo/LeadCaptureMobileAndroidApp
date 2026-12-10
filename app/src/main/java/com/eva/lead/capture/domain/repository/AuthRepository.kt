@@ -1,16 +1,28 @@
 package com.eva.lead.capture.domain.repository
 
-import com.eva.lead.capture.domain.model.ForgetPasswordRequest
-import com.eva.lead.capture.domain.model.LoginRequest
-import com.eva.lead.capture.domain.model.LoginResponse
+import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.LeadFormData
+import com.eva.lead.capture.domain.model.LicenseActivateRequest
+import com.eva.lead.capture.domain.model.LicenseActivationData
+import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.utils.ResultWrapper
 
 interface AuthRepository {
 
-    suspend fun login(request: LoginRequest): ResultWrapper<LoginResponse>
+    suspend fun fetchAppConfig(): ResultWrapper<AppConfigResponse>
 
-    suspend fun forgetPassword(request: ForgetPasswordRequest): ResultWrapper<Any>
+    suspend fun verifyLicenseCode(request: LicenseCodeRequest): ResultWrapper<LicenseVerificationData>
 
-//    suspend fun logout(): LogoutResponse
+    suspend fun activateLicense(request: LicenseActivateRequest): ResultWrapper<LicenseActivationData>
 
+    suspend fun fetchLeadForms(): ResultWrapper<LeadFormData>
+
+    suspend fun getLeadDetail(id: String): ResultWrapper<Any>
+
+    suspend fun getLeadList(): ResultWrapper<Any>
+
+    suspend fun addLead(): ResultWrapper<Any>
+
+    suspend fun fetchLeadAppointment(id: String): ResultWrapper<Any>
 }

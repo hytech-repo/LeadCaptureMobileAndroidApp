@@ -23,16 +23,16 @@ class EvaEditProfileViewModel(mContext: Context) : BaseViewModel(mContext) {
     ) {
         viewModelScope.launch {
             try {
-                val exhibitorInfo = Exhibitor(
-                    firstName = firstName,
-                    lastName = lastName,
-                    email = email,
-                    deviceName = deviceName,
-                    leadCode = leadCode
-                )
+//                val exhibitorInfo = Exhibitor(
+//                    firstName = firstName,
+//                    lastName = lastName,
+//                    email = email,
+//                    deviceName = deviceName,
+//                    leadCode = leadCode
+//                )
 //                repositoryDb.updateExhibitor(exhibitorInfo)
-                val query = exhibitorInfo.generateUpdateQuery()
-                repositoryDb.executeRawQuery(query)
+//                val query = exhibitorInfo.generateUpdateQuery()
+//                repositoryDb.executeRawQuery(query)
                 _saveSuccess.postValue(true)
             } catch (e: Exception) {
                 _saveSuccess.postValue(false)

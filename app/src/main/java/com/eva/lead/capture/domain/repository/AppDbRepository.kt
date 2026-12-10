@@ -15,7 +15,7 @@ interface AppDbRepository {
 
     fun getExhibitorById(id: String): Flow<Exhibitor?>
 
-    fun getExhibitorByLeadCode(leadCode: String): Flow<Exhibitor?>
+    fun getExhibitorByLicenseCode(licenseCode: String): Flow<Exhibitor?>
 
     suspend fun insertExhibitor(user: Exhibitor): Long
 

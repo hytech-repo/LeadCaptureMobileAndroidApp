@@ -1,21 +1,44 @@
 package com.eva.lead.capture.data.remote
 
 import com.eva.lead.capture.constants.NetworkConfig
-import com.eva.lead.capture.domain.model.ForgetPasswordRequest
-import com.eva.lead.capture.domain.model.LoginRequest
-import com.eva.lead.capture.domain.model.LoginResponse
+import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.LeadFormData
+import com.eva.lead.capture.domain.model.LicenseActivateRequest
+import com.eva.lead.capture.domain.model.LicenseActivationData
+import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseVerificationData
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 interface ApiInterface {
 
-    @POST(NetworkConfig.API_FORGOT_PASSWORD)
-    suspend fun forgetPassword(@Body request: ForgetPasswordRequest): ApiResponse<Any>
+    @POST(NetworkConfig.API_APP_CONFIG)
+    suspend fun fetchAppConfig(): ApiResponse<AppConfigResponse>
 
-    @POST(NetworkConfig.API_AUTHENTICATE_USER)
-    suspend fun loginUser(@Body request: LoginRequest): ApiResponse<LoginResponse>
+    @POST(NetworkConfig.API_LICENSE_VERIFY)
+    suspend fun verifyLicenseCode(@Body request: LicenseCodeRequest): ApiResponse<LicenseVerificationData>
 
-    @POST(NetworkConfig.API_LOGOUT_USER)
-    suspend fun logoutUser()
+    @POST(NetworkConfig.API_LICENSE_ACTIVATE)
+    suspend fun activateLicense(@Body request: LicenseActivateRequest): ApiResponse<LicenseActivationData>
+
+    @POST(NetworkConfig.API_LEAD_FORM)
+    suspend fun fetchLeadForm(): ApiResponse<LeadFormData>
+
+    @GET(NetworkConfig.API_GET_LEAD_LIST)
+    suspend fun fetchAllLead(): ApiResponse<Any>
+
+    @POST(NetworkConfig.API_GET_LEAD_LIST)
+    suspend fun addLead(): ApiResponse<Any>
+
+    @GET(NetworkConfig.API_LEAD_DETAIL)
+    suspend fun getLeadDetail(@Path("leadId") route: String): ApiResponse<Any>
+
+    @POST(NetworkConfig.API_GET_SESSION)
+    suspend fun getSessionList(): ApiResponse<Any>
+
+    @POST(NetworkConfig.API_LEAD_APPOINTMENT)
+    suspend fun leadAppointment(@Path("leadId") route: String): ApiResponse<Any>
 
 }

@@ -28,6 +28,7 @@ import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.PopupWindow
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -43,6 +44,8 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.airbnb.lottie.LottieAnimationView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.eva.lead.capture.R
 import com.eva.lead.capture.ui.base.BaseActivity
 import kotlinx.coroutines.CoroutineScope
@@ -130,6 +133,20 @@ fun Context.isInternetAvailable(): Boolean {
     val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val networkInfo = connectivityManager.activeNetworkInfo
     return networkInfo?.isConnected == true
+}
+
+fun ImageView.loadImageFromUrl(
+    url: String,
+    placeHolder: Int = R.drawable.ic_user_placeholder,
+    size: Int = 280
+) {
+    Glide
+        .with(this.context)
+        .load(url)
+        .placeholder(placeHolder)
+        .override(size)
+        .diskCacheStrategy(DiskCacheStrategy.DATA)
+        .into(this)
 }
 
 fun Context.hasInternet(): Boolean {
@@ -453,6 +470,17 @@ private fun Calendar.isYesterday(other: Calendar): Boolean {
 //        null
 //    }
 //}
+
+fun String.correctMalformedUrl(): String {
+    val schemes = listOf("https://", "http://")
+    for (scheme in schemes) {
+        val index = lastIndexOf(scheme)
+        if (index > 0) {
+            return substring(index)
+        }
+    }
+    return this
+}
 
 
 fun Context.sendEmailSMTP(recipient: String, subject: String, body: String) {

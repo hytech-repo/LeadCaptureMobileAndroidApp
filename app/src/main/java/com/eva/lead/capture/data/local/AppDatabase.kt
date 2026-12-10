@@ -39,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "app_db" // Name of the DB file
+                    "eva_lead_db" // Name of the DB file
                 )
                     .fallbackToDestructiveMigration(false) // Auto-reset DB on version mismatch (optional)
 //                    .addMigrations(MIGRATION_1_2)

@@ -54,4 +54,5 @@
     <string name="eva_view_detail">View Details</string>
     <string name="eva_add_calendar">Add To Calendar</string>
     <string name="eva_reschedule">Reschedule</string>
+    <string name="eva_continue">Continue</string>
 </resources>

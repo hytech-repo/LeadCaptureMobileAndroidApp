@@ -20,8 +20,8 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
 
     override fun getExhibitorById(id: String): Flow<Exhibitor?> = dao.getExhibitorById(id)
 
-    override fun getExhibitorByLeadCode(leadCode: String): Flow<Exhibitor?> =
-        dao.getExhibitorByLeadCode(leadCode)
+    override fun getExhibitorByLicenseCode(licenseCode: String): Flow<Exhibitor?> =
+        dao.getExhibitorByLicenseCode(licenseCode)
 
     override suspend fun insertExhibitor(exhibitor: Exhibitor) = dao.insertExhibitor(exhibitor)
 

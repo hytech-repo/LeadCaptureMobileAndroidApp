@@ -32,10 +32,16 @@
 
                 <!-- Background Image -->
                 <ImageView
+                    android:id="@+id/ivBoothBanner"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/img_event" />
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/img_event"/>
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#26000000" />
 
                 <!-- Overlay Content -->
                 <LinearLayout
@@ -47,8 +53,9 @@
 
                     <!-- Etsy Logo -->
                     <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:id="@+id/ivBoothLogo"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
                         android:background="@drawable/bg_white_rounded_corners"
                         android:elevation="2dp"
                         android:padding="8dp"
@@ -56,6 +63,7 @@
 
                     <!-- Event Name -->
                     <TextView
+                        android:id="@+id/tvBoothName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -67,11 +75,12 @@
 
                     <!-- Date -->
                     <TextView
+                        android:id="@+id/tvBoothNumber"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/sf_pro_regular"
-                        android:text="Oct 14- 15 2025"
-                        android:textColor="@color/text_color_grey"
+                        android:text="Booth No: 103"
+                        android:textColor="@color/subheading_text_color"
                         android:textSize="14sp" />
 
                 </LinearLayout>

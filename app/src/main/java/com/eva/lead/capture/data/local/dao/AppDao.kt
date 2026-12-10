@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.eva.lead.capture.domain.model.entity.Appointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AppDao {
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Upsert/*(onConflict = OnConflictStrategy.IGNORE)*/
     suspend fun insertExhibitor(user: Exhibitor): Long
 
     @Update
@@ -29,11 +30,11 @@ interface AppDao {
     @Query("SELECT * FROM exhibitor ORDER BY id DESC")
     fun getAllExhibitors(): Flow<List<Exhibitor>>
 
-    @Query("SELECT * FROM exhibitor WHERE user_id = :userId")
+    @Query("SELECT * FROM exhibitor WHERE user_unique_id = :userId")
     fun getExhibitorById(userId: String): Flow<Exhibitor?>
 
-    @Query("SELECT * FROM exhibitor WHERE lead_code = :leadCode")
-    fun getExhibitorByLeadCode(leadCode: String): Flow<Exhibitor?>
+    @Query("SELECT * FROM exhibitor WHERE license_code = :licenseCode")
+    fun getExhibitorByLicenseCode(licenseCode: String): Flow<Exhibitor?>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLead(leadData: EvaLeadData): Long

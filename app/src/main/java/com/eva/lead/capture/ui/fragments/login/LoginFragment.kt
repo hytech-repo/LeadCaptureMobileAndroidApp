@@ -15,14 +15,17 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
+import com.eva.lead.capture.data.remote.RetrofitClient
+import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentLoginBinding
-import com.eva.lead.capture.domain.model.LoginResponse
+import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.ForgotPasswordDialog
 import com.eva.lead.capture.ui.dialog.LicenseCodeSentDialog
 import com.eva.lead.capture.utils.ResultWrapper
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.handleFailure
+import com.eva.lead.capture.utils.hasInternet
 import com.eva.lead.capture.utils.observe
 import com.eva.lead.capture.utils.sendEmailSMTP
 import com.eva.lead.capture.utils.showToast
@@ -83,63 +86,35 @@ class LoginFragment :
     }
 
     private fun initRepo() {
-//        val repository = AuthRepositoryImpl(RetrofitClient.apiService)
-//        viewModel.initRepository(repository)
+        val repository = AuthRepositoryImpl(RetrofitClient.apiService)
+        viewModel.initRepository(repository)
     }
 
     private fun initObserver() {
         viewModel.apply {
-            observe(loader) { showLoader() }
+            observe(loading) { showLoader(it) }
             observe(login) { handleUserLogin(it) }
-            observe(forgetPassword) { handleForgetPassword(it) }
-        }
-    }
-
-    private fun showLoader() {
-        showProgressDialog(false)
-    }
-
-    private fun handleForgetPassword(result: ResultWrapper<Any>) {
-        result?.let {
-            when (it) {
-                is ResultWrapper.Loading -> {}
-                is ResultWrapper.Success -> {
-//                    mContext.showToast(R.string.eva_password_link_send_msg, ToastType.SUCCESS)
-//                    showVerificationCodeDialog()
-                }
-
-                is ResultWrapper.Error -> {
-                    handleFailure(it.exception)
-                }
+            observe(failure) {
+                handleFailure(it.exception)
             }
         }
-        hideProgressDialog()
     }
 
-    private fun handleUserLogin(result: ResultWrapper<LoginResponse>?) {
-        result?.let {
-            when (it) {
-                is ResultWrapper.Loading -> {}
-                is ResultWrapper.Success -> {
-                    saveUserInfoAndMove(it.data)
-                }
-
-                is ResultWrapper.Error -> {
-                    handleFailure(it.exception)
-                }
-            }
-        }
-        hideProgressDialog()
+    private fun showLoader(show: Boolean) {
+        if (show) showProgressDialog(false) else hideProgressDialog()
     }
 
-    private fun saveUserInfoAndMove(data: LoginResponse?) {
-        // implement logic for moving next screen.
+    private fun handleUserLogin(response: LicenseVerificationData) {
+        val bundle = Bundle()
+        bundle.putParcelable("license_detail", response)
+        hideProgressDialog()
+        findNavController().navigate(R.id.action_loginFragment_to_eventActivationFragment, bundle)
     }
 
     private fun initListener() {
         binding.loginBtn.setOnClickListener {
             if (validateLoginField()) {
-                checkExhibitorAndMoveAhead()
+                callLoginUserApi()
             }
         }
         binding.tvAccessQr.setOnClickListener {
@@ -152,23 +127,9 @@ class LoginFragment :
         }
     }
 
-    private fun checkExhibitorAndMoveAhead() {
-        val code = binding.etEmail.text.toString().trim()
-        lifecycleScope.launch {
-            val exhibitor = viewModel.checkExhibitor(code).firstOrNull()
-            if (exhibitor == null) {
-                mContext.showToast(R.string.license_not_found, ToastType.ERROR)
-            } else {
-                prefManager.put(AppConstants.LEAD_CODE, code)
-                findNavController().navigate(R.id.action_loginFragment_to_eventActivationFragment)
-            }
-        }
-    }
-
     private fun callLoginUserApi() {
-        val email = binding.etEmail.text.toString()
-//        val password = binding.etPassword.text.toString()
-//        viewModel.loginUser(email, password)
+        val code = binding.etEmail.text.toString().trim()
+        viewModel.verifyLicenseCode(code)
     }
 
     private fun validateLoginField(): Boolean {
@@ -176,10 +137,10 @@ class LoginFragment :
             mContext.showToast(R.string.empty_license_code_field, ToastType.ERROR)
             return false
         }
-//        if (binding.etPassword.text.isNullOrEmpty()) {
-//            mContext.showToast(R.string.empty_password_field, ToastType.ERROR)
-//            return false
-//        }
+        if (!mContext.hasInternet()) {
+            mContext.showToast(R.string.internet_not_available, ToastType.ERROR)
+            return false
+        }
         return true
     }
 
@@ -204,21 +165,11 @@ class LoginFragment :
         dialog.show(requireActivity().supportFragmentManager, "EvaLicenseCodeDialog")
     }
 
-//    private fun showVerificationCodeDialog() {
-//        val dialog = VerifyCodeDialog()
-//        val bundle = Bundle()
-//        bundle.putString("user_email", emailAddress)
-//        dialog.arguments = bundle
-//
-//        dialog.onVerificationDialogConfirmationListener = { action, text ->
-//            if (action == "resend_otp") {
-//                viewModel.forgetPassword(text)
-//            } else {
-//                viewModel.verifyOtp(text)
-//            }
-//        }
-//        dialog.show(requireActivity().supportFragmentManager, "EvaVerifyCodeDialog")
-//    }
+    override fun connectionAvailable(isInternetAvailable: Boolean) {
+        if (!isInternetAvailable) {
+            mContext.showToast(R.string.internet_not_available, ToastType.ERROR)
+        }
+    }
 
     companion object {
         /**
