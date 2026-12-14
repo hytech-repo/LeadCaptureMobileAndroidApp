@@ -2,6 +2,7 @@ package com.eva.lead.capture.ui.fragments.login
 
 import android.content.Context
 import androidx.lifecycle.LiveData
+import com.eva.lead.capture.domain.model.AppConfigResponse
 import com.eva.lead.capture.domain.model.LicenseCodeRequest
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
@@ -16,6 +17,9 @@ class LoginViewModel(mContext: Context) : BaseViewModel(mContext) {
 
     private val _login = SingleLiveEvent<LicenseVerificationData>()
     val login: LiveData<LicenseVerificationData> = _login
+
+    private val _config = SingleLiveEvent<AppConfigResponse>()
+    val config: LiveData<AppConfigResponse> = _config
 
 //    private val _forgetpassword = SingleLiveEvent<ResultWrapper<Any>>()
 //    val forgetPassword: LiveData<ResultWrapper<Any>> = _forgetpassword
@@ -42,6 +46,12 @@ class LoginViewModel(mContext: Context) : BaseViewModel(mContext) {
 
     fun checkExhibitor(licenseCode: String): Flow<Exhibitor?> {
         return repositoryDb.getExhibitorByLicenseCode(licenseCode)
+    }
+
+    fun fetchConfigFromServer() {
+        launchApi("config", true, call = { authRepo.fetchAppConfig() }) {
+            _config.value = it
+        }
     }
 
 }

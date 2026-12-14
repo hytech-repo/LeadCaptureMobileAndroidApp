@@ -6,7 +6,9 @@ import com.eva.lead.capture.ui.base.BaseViewModel
 import kotlinx.coroutines.flow.Flow
 
 class EvaLeadListViewModel(mcontext: Context) : BaseViewModel(mcontext) {
+
     fun getLeadList(): Flow<List<EvaLeadData>?> {
         return repositoryDb.getAllLeads()
     }
+
 }

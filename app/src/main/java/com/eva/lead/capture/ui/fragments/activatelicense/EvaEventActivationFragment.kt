@@ -16,12 +16,13 @@ import com.eva.lead.capture.databinding.FragmentEvaEventActivationBinding
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
 import com.eva.lead.capture.domain.model.LicenseVerificationData
-import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.DeviceInfoUtil
+import com.eva.lead.capture.utils.EvaFileDownloader
 import com.eva.lead.capture.utils.correctMalformedUrl
+import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.handleFailure
-import com.eva.lead.capture.utils.hasInternet
+import com.eva.lead.capture.utils.loadImageFromFile
 import com.eva.lead.capture.utils.loadImageFromUrl
 import com.eva.lead.capture.utils.observe
 
@@ -39,6 +40,9 @@ class EvaEventActivationFragment :
     ) {
     private lateinit var mContext: Context
     private var licenseData: LicenseVerificationData? = null
+    private val fileDownloader: EvaFileDownloader by lazy {
+        EvaFileDownloader(mContext)
+    }
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -60,7 +64,6 @@ class EvaEventActivationFragment :
         this.initView()
         this.initObserver()
         this.initListener()
-        this.fetchExhibitorFromDb()
     }
 
     private fun initBundle() {
@@ -90,24 +93,27 @@ class EvaEventActivationFragment :
                 binding.tvUserName.text = "$firstName $lastName"
                 binding.tvEventTitle.text = "${it.exhibitor?.exhibitorTitle}"
             }
-            val url = it.exhibitor?.logo ?: ""
-            binding.ivLogo.loadImageFromUrl(url.correctMalformedUrl(), R.drawable.ic_logo_orange)
+
+            val exhibitorLogo = it.exhibitor?.logo
+            if (!exhibitorLogo.isNullOrEmpty()) {
+                val fileName = exhibitorLogo.substring(exhibitorLogo.lastIndexOf("/"))
+                fileDownloader.downloadFile(exhibitorLogo, "images", fileName) { file ->
+                    binding.ivLogo.loadImageFromFile(file, R.drawable.ic_logo_orange)
+                }
+            }
+
+            val eventLogo = it.event?.logo
+            if (!eventLogo.isNullOrEmpty()) {
+                val fileName = eventLogo.substring(eventLogo.lastIndexOf("/"))
+                fileDownloader.downloadFile(eventLogo, "images", fileName) { file ->
+                    if (exhibitorLogo.isNullOrEmpty()) {
+                        binding.ivLogo.loadImageFromFile(file, R.drawable.ic_logo_orange)
+                    }
+                }
+            }
+
             binding.tvNotice.text = it.notice
         }
-    }
-
-    private fun fetchExhibitorFromDb() {
-//        lifecycleScope.launch {
-//            val code = prefManager.get(AppConstants.LEAD_CODE, "")
-//            val exhibitor = viewModel.checkExhibitor(code).firstOrNull()
-//            if (exhibitor != null) {
-//                showDetailOnUI(exhibitor)
-//            }
-//        }
-    }
-
-    private fun showDetailOnUI(exhibitor: Exhibitor) {
-//        binding.tvUserName.text = "${exhibitor.firstName} ${exhibitor.lastName}"
     }
 
     private fun initObserver() {
@@ -137,7 +143,33 @@ class EvaEventActivationFragment :
         prefManager.put(AppConstants.TOKEN_EXPIRY, session?.expiresIn)
         prefManager.put(AppConstants.REFRESH_TOKEN, session?.refreshToken)
         RetrofitClient.setAuthTokenProvider { session?.accessToken }
+        downloadImageAtBackground(license)
         viewModel.insertLicenseDetailIntoDB(license)
+    }
+
+    private fun downloadImageAtBackground(license: LicenseActivationData) {
+        val boothLogo = license.booth?.logo
+        if (!boothLogo.isNullOrEmpty()) {
+            val fileName = boothLogo.substring(boothLogo.lastIndexOf("/"))
+            fileDownloader.downloadFile(boothLogo, "images", fileName) {
+                log.d(TAG, "booth logo image downloaded")
+            }
+        }
+
+        val boothBanner = license.booth?.banner
+        if (!boothBanner.isNullOrEmpty()) {
+            val fileName = boothBanner.substring(boothBanner.lastIndexOf("/"))
+            fileDownloader.downloadFile(boothBanner, "images", fileName) {
+                log.d(TAG, "booth banner image downloaded")
+            }
+        }
+        val eventBanner = license.event?.bannerImage
+        if (!eventBanner.isNullOrEmpty()) {
+            val fileName = eventBanner.substring(eventBanner.lastIndexOf("/"))
+            fileDownloader.downloadFile(eventBanner, "images", fileName) {
+                log.d(TAG, "event banner image downloaded")
+            }
+        }
     }
 
     private fun initListener() {
@@ -188,10 +220,6 @@ class EvaEventActivationFragment :
             R.id.action_eventActivationFragment_to_evaDeviceDetailFragment,
             bundle
         )
-//        val intent = Intent(mContext, EventHostActivity::class.java)
-//        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-//        mContext.startActivity(intent)
-//        requireActivity().overridePendingTransition(0, 0)
     }
 
     companion object {

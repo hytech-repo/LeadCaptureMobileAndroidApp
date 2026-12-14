@@ -5,6 +5,7 @@ import com.eva.lead.capture.data.local.AppDatabase
 import com.eva.lead.capture.domain.model.entity.Appointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.LeadAudioRecording
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
@@ -26,6 +27,10 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
     override suspend fun insertExhibitor(exhibitor: Exhibitor) = dao.insertExhibitor(exhibitor)
 
     override suspend fun updateExhibitor(exhibitor: Exhibitor) = dao.updateExhibitor(exhibitor)
+
+    override suspend fun insertLeadForm(leadForm: EvaLeadForm): Long = dao.insertLeadForm(leadForm)
+
+    override fun getLeadForm(): Flow<EvaLeadForm?> = dao.getLeadForm()
 
     override suspend fun insertLead(lead: EvaLeadData): Long = dao.insertLead(lead)
 

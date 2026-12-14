@@ -3,6 +3,7 @@ package com.eva.lead.capture.data.repository
 import com.eva.lead.capture.data.remote.ApiInterface
 import com.eva.lead.capture.data.remote.safeApiCall
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
@@ -32,8 +33,8 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
         return safeApiCall { api.getLeadDetail(id) }
     }
 
-    override suspend fun getLeadList(): ResultWrapper<Any> {
-        return safeApiCall { api.fetchAllLead() }
+    override suspend fun getLeadList(page: Int, limit: Int, timestamp: String?): ResultWrapper<EvaLeadsData> {
+        return safeApiCall { api.fetchAllLead(page, limit, timestamp) }
     }
 
     override suspend fun addLead(): ResultWrapper<Any> {
@@ -42,6 +43,10 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
 
     override suspend fun fetchLeadAppointment(id: String): ResultWrapper<Any> {
         return safeApiCall { api.leadAppointment(id) }
+    }
+
+    override suspend fun checkActiveSession(): ResultWrapper<Any> {
+        return safeApiCall { api.getActiveSession() }
     }
 
 

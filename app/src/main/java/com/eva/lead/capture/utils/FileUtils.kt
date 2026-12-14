@@ -71,26 +71,26 @@ class FileUtils {
                 if (csvFile != null) {
                     list.add(csvFile)
                 }
-                for (lead in leadList) {
-                    val imageFile = lead.imageFileNames
-                    if (!imageFile.isNullOrEmpty()) {
-                        val imageDir = context.getExternalFolderPath("clicked_image")
-                        val imageArr = imageFile.split(",")
-                        for (imageName in imageArr) {
-                            val file = File(imageDir, imageName)
-                            if (file.exists()) {
-                                list.add(file)
-                            }
-                        }
-                    }
-
-                    val audioFile = lead.audioFilePath
-                    if (!audioFile.isNullOrEmpty()) {
-                        val audioDir =  context.getExternalFolderPath("recording")
-                        val audioFile = File(audioDir, audioFile)
-                        list.add(audioFile)
-                    }
-                }
+//                for (lead in leadList) {
+//                    val imageFile = lead.imageFileNames
+//                    if (!imageFile.isNullOrEmpty()) {
+//                        val imageDir = context.getExternalFolderPath("clicked_image")
+//                        val imageArr = imageFile.split(",")
+//                        for (imageName in imageArr) {
+//                            val file = File(imageDir, imageName)
+//                            if (file.exists()) {
+//                                list.add(file)
+//                            }
+//                        }
+//                    }
+//
+//                    val audioFile = lead.audioFilePath
+//                    if (!audioFile.isNullOrEmpty()) {
+//                        val audioDir =  context.getExternalFolderPath("recording")
+//                        val audioFile = File(audioDir, audioFile)
+//                        list.add(audioFile)
+//                    }
+//                }
             }
             return list
         }
@@ -114,24 +114,24 @@ class FileUtils {
                 )
 
                 // CSV Rows
-                for (lead in leadList.reversed()) {
-                    writer.append("${lead.id ?: ""},")
-                    writer.append("${lead.leadId ?: ""},")
-                    writer.append("${lead.tag ?: ""},")
-                    writer.append("${lead.firstName ?: ""},")
-                    writer.append("${lead.lastName ?: ""},")
-                    writer.append("${lead.email ?: ""},")
-                    writer.append("${lead.phone ?: ""},")
-                    writer.append("${lead.designation ?: ""},")
-                    writer.append("${lead.companyName ?: ""},")
-                    writer.append("${lead.additionalInfo ?: ""},")
-                    writer.append("${lead.notes ?: ""},")
-                    writer.append("${lead.imageFileNames ?: ""},")
-                    writer.append("${lead.audioFilePath ?: ""},")
-                    writer.append("${lead.timestamp ?: ""},")
-                    writer.append("${lead.quickNote ?: ""},")
-                    writer.append("${lead.questionAnswer ?: ""}\n")
-                }
+//                for (lead in leadList.reversed()) {
+//                    writer.append("${lead.id ?: ""},")
+//                    writer.append("${lead.leadId ?: ""},")
+//                    writer.append("${lead.tag ?: ""},")
+//                    writer.append("${lead.firstName ?: ""},")
+//                    writer.append("${lead.lastName ?: ""},")
+//                    writer.append("${lead.email ?: ""},")
+//                    writer.append("${lead.phone ?: ""},")
+//                    writer.append("${lead.designation ?: ""},")
+//                    writer.append("${lead.companyName ?: ""},")
+//                    writer.append("${lead.additionalInfo ?: ""},")
+//                    writer.append("${lead.notes ?: ""},")
+//                    writer.append("${lead.imageFileNames ?: ""},")
+//                    writer.append("${lead.audioFilePath ?: ""},")
+//                    writer.append("${lead.timestamp ?: ""},")
+//                    writer.append("${lead.quickNote ?: ""},")
+//                    writer.append("${lead.questionAnswer ?: ""}\n")
+//                }
 
                 writer.flush()
                 writer.close()

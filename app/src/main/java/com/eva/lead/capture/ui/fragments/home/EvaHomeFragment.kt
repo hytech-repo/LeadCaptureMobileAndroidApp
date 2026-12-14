@@ -2,29 +2,34 @@ package com.eva.lead.capture.ui.fragments.home
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.toColor
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.remote.RetrofitClient
+import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaHomeBinding
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.worker.EvaLeadSyncWorker
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.RoundedBarChartRenderer
-import com.eva.lead.capture.utils.correctMalformedUrl
-import com.eva.lead.capture.utils.loadImageFromUrl
+import com.eva.lead.capture.utils.getExternalFolderPath
+import com.eva.lead.capture.utils.hasInternet
+import com.eva.lead.capture.utils.loadImageFromFile
+import com.eva.lead.capture.utils.observe
 import com.eva.lead.capture.utils.toColor
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -35,15 +40,12 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.HashMap
-import java.util.HashSet
 import java.util.Locale
-import kotlin.text.get
 
 class EvaHomeFragment :
     BaseFragment<FragmentEvaHomeBinding, EvaHomeViewModel>(EvaHomeViewModel::class.java) {
@@ -70,12 +72,14 @@ class EvaHomeFragment :
         this.initView()
         this.initListener()
         this.initObserver()
-        this.fetchLeadInfo()
+        this.fetchDataFromServer()
     }
 
     private fun initRepo() {
         val token = prefManager.get(AppConstants.USER_TOKEN, "")
         RetrofitClient.setAuthTokenProvider { token }
+        val authRepository = AuthRepositoryImpl(RetrofitClient.apiService)
+        viewModel.initRepo(authRepository)
     }
 
     private fun initView() {
@@ -95,11 +99,30 @@ class EvaHomeFragment :
     }
 
     private fun initObserver() {
+        viewModel.apply {
+            observe(session) { startWorker() }
+            observe(failure) {
+                if (it.serviceName == "session") {
+                    clearDataAndMoveToLoginScreen()
+                }
+            }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.checkExhibitor(licenseCode!!).collect {
-                    if (it != null) {
-                        showExhibitorDetail(it)
+                launch {
+                    viewModel.checkExhibitor(licenseCode!!).collect {
+                        if (it != null) {
+                            showExhibitorDetail(it)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getLeadList().collect {
+                        leadList = it
+                        if (!it.isNullOrEmpty()) {
+                            showLeadInfoDetailOnUi(it)
+                            showChartInfo()
+                        }
                     }
                 }
             }
@@ -109,23 +132,50 @@ class EvaHomeFragment :
     private fun showExhibitorDetail(exhibitor: Exhibitor) {
         binding.tvBoothName.text = exhibitor.boothName
         binding.tvBoothNumber.text = "Booth No: ${exhibitor.boothNumber}"
-        binding.ivBoothLogo.loadImageFromUrl(exhibitor.boothLogo?.correctMalformedUrl()?: "")
-        binding.ivBoothBanner.loadImageFromUrl(exhibitor.boothBanner?.correctMalformedUrl()?: "")
+        binding.incToolbar.tvEventName.text = exhibitor.eventName
+        binding.incToolbar.tvEventLocation.text = exhibitor.exhibitorTitle
+
+        val boothLogo = exhibitor.boothLogo
+        if (!boothLogo.isNullOrEmpty()) {
+            val boothLogoFileName = boothLogo.substring(boothLogo.lastIndexOf("/"))
+            val folder = mContext.getExternalFolderPath("images")
+            val boothLogoFile = File(folder, boothLogoFileName)
+            if (boothLogoFile.exists()) {
+                binding.ivBoothLogo.loadImageFromFile(boothLogoFile)
+            }
+        }
+
+        val boothBanner = exhibitor.boothBanner
+        if (!boothBanner.isNullOrEmpty()) {
+            val boothBannerFileName = boothBanner.substring(boothBanner.lastIndexOf("/"))
+            val folder = mContext.getExternalFolderPath("images")
+            val boothBannerFile = File(folder, boothBannerFileName)
+            if (boothBannerFile.exists()) {
+                binding.ivBoothBanner.loadImageFromFile(boothBannerFile)
+            }
+        }
+    }
+
+    private fun startWorker() {
+        val leadSyncWorker = OneTimeWorkRequestBuilder<EvaLeadSyncWorker>()
+            .build()
+
+        val workManager = WorkManager.getInstance(mContext)
+        workManager.beginUniqueWork("lead_sync", ExistingWorkPolicy.REPLACE, leadSyncWorker)
+            .enqueue()
+
+    }
+
+    private fun fetchDataFromServer() {
+        if (mContext.hasInternet()) {
+            viewModel.checkActiveSession()
+            viewModel.fetchLeadForm()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         (requireActivity() as EventHostActivity).showHideBottomNavBar(true)
-    }
-
-    private fun fetchLeadInfo() {
-        lifecycleScope.launch {
-            leadList = viewModel.getLeadList().firstOrNull()
-            if (leadList != null) {
-                showLeadInfoDetailOnUi(leadList!!)
-                showChartInfo()
-            }
-        }
     }
 
     private fun showChartInfo() {
@@ -197,7 +247,7 @@ class EvaHomeFragment :
     private fun showBarChart(leadList: List<EvaLeadData>) {
         val tagCounts = leadList.groupingBy { it.tag ?: "Unknown" }.eachCount()
         val barEntries = ArrayList<BarEntry>()
-        val tags = arrayOf("hot", "warm", "cold", "appointment")
+        val tags = arrayOf("hot", "medium", "cold", "appointment")
         binding.tvBarLeadCount.text = "${leadList.size}"
         if (leadList.isNotEmpty()) {
             binding.cvTotalLeadBarChart.visibility = View.VISIBLE

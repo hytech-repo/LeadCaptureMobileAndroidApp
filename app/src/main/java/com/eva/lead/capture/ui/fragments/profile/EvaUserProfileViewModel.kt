@@ -18,14 +18,14 @@ class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
         return repositoryDb.getAllLeads()
     }
 
-    fun clearAllData() {
-        viewModelScope.launch {
-            repositoryDb.executeRawQuery("delete from exhibitor")
-            repositoryDb.executeRawQuery("delete from lead_data")
-            repositoryDb.executeRawQuery("delete from audio_recording")
-            repositoryDb.executeRawQuery("delete from device_information")
-            repositoryDb.executeRawQuery("delete from question_info where type != 'remote'")
-        }
-    }
+//    fun clearAllData() {
+//        viewModelScope.launch {
+//            repositoryDb.executeRawQuery("delete from exhibitor")
+//            repositoryDb.executeRawQuery("delete from lead_data")
+//            repositoryDb.executeRawQuery("delete from audio_recording")
+//            repositoryDb.executeRawQuery("delete from device_information")
+//            repositoryDb.executeRawQuery("delete from question_info where type != 'remote'")
+//        }
+//    }
 
 }

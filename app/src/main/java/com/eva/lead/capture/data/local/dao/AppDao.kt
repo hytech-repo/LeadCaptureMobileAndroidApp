@@ -12,6 +12,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import com.eva.lead.capture.domain.model.entity.Appointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.LeadAudioRecording
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
@@ -36,8 +37,17 @@ interface AppDao {
     @Query("SELECT * FROM exhibitor WHERE license_code = :licenseCode")
     fun getExhibitorByLicenseCode(licenseCode: String): Flow<Exhibitor?>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLeadForm(form: EvaLeadForm): Long
+
+    @Query("SELECT * FROM lead_form LIMIT 1")
+    fun getLeadForm(): Flow<EvaLeadForm?>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLead(leadData: EvaLeadData): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLeads(leadData: List<EvaLeadData>): List<Long>
 
     @Update
     suspend fun updateLead(leadData: EvaLeadData): Int

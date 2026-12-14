@@ -149,6 +149,20 @@ fun ImageView.loadImageFromUrl(
         .into(this)
 }
 
+fun ImageView.loadImageFromFile(
+    file: File,
+    placeHolder: Int = R.drawable.ic_user_placeholder,
+    size: Int = 280
+) {
+    Glide
+        .with(this.context)
+        .load(file)
+        .placeholder(placeHolder)
+        .override(size)
+        .diskCacheStrategy(DiskCacheStrategy.DATA)
+        .into(this)
+}
+
 fun Context.hasInternet(): Boolean {
     val connectivityManager =
         getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -352,7 +366,7 @@ fun Context.getDrawableStatus(status: String?): Drawable {
 fun String.getStatusColor(): Int {
     return when (this) {
         "hot" -> R.color.toast_error_bg
-        "warm" -> R.color.status_yellow
+        "warm", "medium" -> R.color.status_yellow
         "cold" -> R.color.status_blue
         else -> R.color.status_yellow
     }

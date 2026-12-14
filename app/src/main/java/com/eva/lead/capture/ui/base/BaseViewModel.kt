@@ -59,4 +59,14 @@ open class BaseViewModel(mcontext: Context) : ViewModel() {
         }
     }
 
+    fun clearAllData() {
+        viewModelScope.launch {
+            repositoryDb.executeRawQuery("delete from exhibitor")
+            repositoryDb.executeRawQuery("delete from lead_data")
+            repositoryDb.executeRawQuery("delete from audio_recording")
+            repositoryDb.executeRawQuery("delete from device_information")
+            repositoryDb.executeRawQuery("delete from question_info where type != 'remote'")
+        }
+    }
+
 }

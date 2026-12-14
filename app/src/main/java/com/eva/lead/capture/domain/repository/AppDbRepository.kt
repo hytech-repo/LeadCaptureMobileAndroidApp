@@ -3,6 +3,7 @@ package com.eva.lead.capture.domain.repository
 import com.eva.lead.capture.domain.model.entity.Appointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.LeadAudioRecording
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
@@ -20,6 +21,10 @@ interface AppDbRepository {
     suspend fun insertExhibitor(user: Exhibitor): Long
 
     suspend fun updateExhibitor(user: Exhibitor)
+
+    suspend fun insertLeadForm(leadForm: EvaLeadForm): Long
+
+    fun getLeadForm(): Flow<EvaLeadForm?>
 
     suspend fun insertLead(lead: EvaLeadData): Long
     suspend fun updateLead(lead: EvaLeadData): Int

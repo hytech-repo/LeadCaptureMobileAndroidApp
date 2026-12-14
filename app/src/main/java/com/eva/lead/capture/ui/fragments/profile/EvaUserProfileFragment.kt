@@ -73,9 +73,9 @@ class EvaUserProfileFragment :
         binding.recyclerViewOptions.adapter = adapter
 
         val options = listOf(
-            ProfileOption("Device", R.drawable.ic_phone),
+//            ProfileOption("Device", R.drawable.ic_phone),
 //            ProfileOption("My Appointment", R.drawable.ic_add_calender),
-            ProfileOption("Questions", R.drawable.ic_question),
+//            ProfileOption("Questions", R.drawable.ic_question),
             ProfileOption("Recording", R.drawable.ic_mic),
             ProfileOption("Need Help", R.drawable.ic_help),
 //            ProfileOption("Sync Data", R.drawable.ic_sync),

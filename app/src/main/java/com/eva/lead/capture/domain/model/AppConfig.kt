@@ -4,77 +4,77 @@ import com.google.gson.annotations.SerializedName
 
 data class AppConfigResponse(
     @SerializedName("app_versions")
-    val appVersions: AppVersions,
+    var appVersions: AppVersions? = null,
 
     @SerializedName("support")
-    val support: Support,
+    var support: Support? = null,
 
     @SerializedName("features")
-    val features: Features,
+    var features: Features? = null,
 
     @SerializedName("branding")
-    val branding: Branding,
+    var branding: Branding? = null,
 
     @SerializedName("legal")
-    val legal: Legal
+    var legal: Legal? = null
 )
 
 data class AppVersions(
     @SerializedName("ios")
-    val ios: PlatformVersion,
+    var ios: PlatformVersion? = null,
 
     @SerializedName("android")
-    val android: PlatformVersion
+    var android: PlatformVersion? = null
 )
 
 data class PlatformVersion(
     @SerializedName("min_supported_version")
-    val minSupportedVersion: String,
+    var minSupportedVersion: String? = null,
 
     @SerializedName("latest_version")
-    val latestVersion: String,
+    var latestVersion: String? = null,
 
     @SerializedName("force_update")
-    val forceUpdate: Boolean,
+    var forceUpdate: Boolean? = null,
 
     @SerializedName("store_url")
-    val storeUrl: String
+    var storeUrl: String? = null
 )
 
 data class Support(
     @SerializedName("message")
-    val message: String,
+    var message: String? = null,
 
     @SerializedName("email")
-    val email: String
+    var email: String? = null
 )
 
 data class Features(
     @SerializedName("code_activation")
-    val codeActivation: Boolean,
+    var codeActivation: Boolean = true,
 
     @SerializedName("qr_activation")
-    val qrActivation: Boolean,
+    var qrActivation: Boolean = true,
 
     @SerializedName("license_recovery")
-    val licenseRecovery: Boolean
+    var licenseRecovery: Boolean = true
 )
 
 data class Branding(
     @SerializedName("logo_url")
-    val logoUrl: String,
+    var logoUrl: String? = null,
 
     @SerializedName("primary_color")
-    val primaryColor: String,
+    var primaryColor: String? = null,
 
     @SerializedName("footer_text")
-    val footerText: String
+    var footerText: String? = null
 )
 
 data class Legal(
     @SerializedName("privacy_url")
-    val privacyUrl: String,
+    var privacyUrl: String? = null,
 
     @SerializedName("terms_url")
-    val termsUrl: String
+    var termsUrl: String? = null
 )

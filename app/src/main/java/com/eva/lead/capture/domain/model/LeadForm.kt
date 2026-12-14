@@ -91,5 +91,31 @@ data class QuickNote(
 
 data class LeadQuestion(
     @SerializedName("id")
-    var id: String? = null
+    var id: String? = null,
+
+    @SerializedName("order")
+    var order: Int? = null,
+
+    @SerializedName("text")
+    var text: String? = null,
+
+    @SerializedName("type")
+    var type: String? = null,
+
+    @SerializedName("required")
+    var required: Boolean? = null,
+
+    @SerializedName("enabled")
+    var enabled: Boolean? = null,
+
+    @SerializedName("options")
+    var options: List<QuestionOption>? = null
+)
+
+data class QuestionOption(
+    @SerializedName("id")
+    var id: String? = null,
+
+    @SerializedName("label")
+    var label: String? = null
 )

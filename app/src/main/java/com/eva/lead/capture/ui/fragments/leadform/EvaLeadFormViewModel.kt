@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
 import com.eva.lead.capture.domain.model.entity.QuickNote
 import com.eva.lead.capture.ui.base.BaseViewModel
@@ -39,4 +40,7 @@ class EvaLeadFormViewModel(mContext: Context) : BaseViewModel(mContext) {
         return repositoryDb.getActiveQuickNotes()
     }
 
+    fun fetchFormField(): Flow<EvaLeadForm?> {
+        return repositoryDb.getLeadForm()
+    }
 }

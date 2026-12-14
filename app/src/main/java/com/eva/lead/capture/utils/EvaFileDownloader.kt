@@ -11,11 +11,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
-import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
@@ -30,10 +27,21 @@ class EvaFileDownloader(
 
     fun downloadFile(
         fileUrl: String,
+        folderName: String,
         fileName: String,
+        onError: ((Throwable) -> Unit)? = null,
+        onComplete: ((File) -> Unit)? = null
+    ) {
+        val folder = context.getExternalFolderPath(folderName)
+        downloadFile(fileUrl, folder, fileName, onError, onComplete)
+    }
+
+    fun downloadFile(
+        fileUrl: String,
         folder: File,
-        onComplete: (() -> Unit)? = null,
-        onError: ((Throwable) -> Unit)? = null
+        fileName: String,
+        onError: ((Throwable) -> Unit)? = null,
+        onComplete: ((File) -> Unit)? = null
     ) {
         scope.launch {
             try {
@@ -41,7 +49,7 @@ class EvaFileDownloader(
 
                 val file = File(folder, fileName)
                 if (file.exists()) {
-                    withContext(Dispatchers.Main) { onComplete?.invoke() }
+                    withContext(Dispatchers.Main) { onComplete?.invoke(file) }
                     return@launch
                 }
 
@@ -62,7 +70,7 @@ class EvaFileDownloader(
                     }
                 }
 
-                withContext(Dispatchers.Main) { onComplete?.invoke() }
+                withContext(Dispatchers.Main) { onComplete?.invoke(file) }
 
             } catch (e: Exception) {
                 e.printStackTrace()

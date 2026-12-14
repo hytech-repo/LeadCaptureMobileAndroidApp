@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -18,6 +19,7 @@ import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentLoginBinding
+import com.eva.lead.capture.domain.model.AppConfigResponse
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.ForgotPasswordDialog
@@ -80,6 +82,7 @@ class LoginFragment :
         this.setTheme()
         this.initRepo()
         this.initObserver()
+        this.fetchConfig()
     }
 
     private fun setTheme() {
@@ -94,10 +97,17 @@ class LoginFragment :
         viewModel.apply {
             observe(loading) { showLoader(it) }
             observe(login) { handleUserLogin(it) }
+            observe(config) {
+                updateUIAsPerAppConfig(it)
+            }
             observe(failure) {
                 handleFailure(it.exception)
             }
         }
+    }
+
+    private fun fetchConfig() {
+        viewModel.fetchConfigFromServer()
     }
 
     private fun showLoader(show: Boolean) {
@@ -109,6 +119,11 @@ class LoginFragment :
         bundle.putParcelable("license_detail", response)
         hideProgressDialog()
         findNavController().navigate(R.id.action_loginFragment_to_eventActivationFragment, bundle)
+    }
+
+    private fun updateUIAsPerAppConfig(config: AppConfigResponse) {
+        binding.tvAccessQr.isVisible = config.features?.qrActivation?: true
+        binding.tvLicenseCode.isEnabled = config.features?.licenseRecovery?: true
     }
 
     private fun initListener() {

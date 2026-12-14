@@ -105,7 +105,7 @@ class EvaLeadListFragment :
             } else if (checkBtnId == R.id.cbHotLead) {
                 "hot"
             } else if (checkBtnId == R.id.cbMediumLead) {
-                "warm"
+                "medium"
             } else {
                 "cold"
             })

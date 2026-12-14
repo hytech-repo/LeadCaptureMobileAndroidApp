@@ -13,18 +13,22 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.databinding.FragmentEvaAddLeadBinding
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
+import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.services.EvaRecordAudioService
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
 import com.eva.lead.capture.ui.dialog.EvaLeadAudioSelectionDialog
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.toCollection
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -35,6 +39,7 @@ class EvaAddLeadFragment :
     private var isBound = false
     private var leadListName: ArrayList<String> = arrayListOf()
     private var leadList: ArrayList<EvaLeadData>? = arrayListOf()
+    private var licenseCode: String? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -75,11 +80,12 @@ class EvaAddLeadFragment :
         (requireActivity() as EventHostActivity).showHideBottomNavBar(true)
         this.initView()
         this.initListener()
-        this.fetchLeadList()
+        this.initObserver()
+//        this.fetchLeadList()
     }
 
     fun checkRecordingStatus() {
-        checkAudioRecording()
+        this.checkAudioRecording()
     }
 
     private fun fetchLeadList() {
@@ -112,6 +118,7 @@ class EvaAddLeadFragment :
 
     private fun initView() {
         binding.incToolbar.tvTitle.text = "Add Lead"
+        licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
     }
 
     private fun initListener() {
@@ -122,13 +129,19 @@ class EvaAddLeadFragment :
             val bundle = Bundle()
             bundle.putString("mode", "qr")
             bundle.putBoolean("send_fragment_result", false)
-            findNavController().navigate(R.id.action_evaAddLeadFragment_to_evaCameraFragment, bundle)
+            findNavController().navigate(
+                R.id.action_evaAddLeadFragment_to_evaCameraFragment,
+                bundle
+            )
         }
         binding.cvBusinessCard.setOnClickListener {
             val bundle = Bundle()
             bundle.putString("mode", "card")
             bundle.putBoolean("send_fragment_result", false)
-            findNavController().navigate(R.id.action_evaAddLeadFragment_to_evaCameraFragment, bundle)
+            findNavController().navigate(
+                R.id.action_evaAddLeadFragment_to_evaCameraFragment,
+                bundle
+            )
         }
         binding.btnRecord.setOnClickListener {
             checkAudioPermission()
@@ -142,9 +155,11 @@ class EvaAddLeadFragment :
                 recordService?.isRecordingPaused() == true -> {
                     recordService?.resumeRecording()
                 }
+
                 recordService?.isRecordingInProgress() == true -> {
                     recordService?.pauseRecording()
                 }
+
                 else -> {
                     recordService?.startRecording()
                 }
@@ -157,14 +172,86 @@ class EvaAddLeadFragment :
         }
     }
 
+    private fun initObserver() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.checkExhibitor(licenseCode!!).collect {
+                        if (it != null) {
+                            showExhibitorDetail(it)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getLeadList().collect {
+                        leadList = it as ArrayList
+                    }
+                }
+                launch {
+                    viewModel.getLeadForm().collect {
+                        if (it != null) {
+                            showOptionsAsPerForm(it)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showOptionsAsPerForm(leadForm: EvaLeadForm) {
+        val captureMethods = leadForm.leadForm?.captureMethods
+        if (captureMethods.isNullOrEmpty()) return
+
+        val parent = binding.llcLeadActionBtn
+
+        binding.cvQrCode.visibility = View.GONE
+        binding.cvBusinessCard.visibility = View.GONE
+        binding.cvAddManual.visibility = View.GONE
+
+        parent.removeView(binding.cvQrCode)
+        parent.removeView(binding.cvBusinessCard)
+        parent.removeView(binding.cvAddManual)
+
+        val sortedMethods = captureMethods
+            .filter { it.enabled == true }
+            .sortedBy { it.order ?: 0 }
+
+        var index = 0
+        for (method in sortedMethods) {
+            when (method.key) {
+                "qr" -> {
+                    binding.cvQrCode.visibility = View.VISIBLE
+                    parent.addView(binding.cvQrCode, index++)
+                }
+                "business_card" -> {
+                    binding.cvBusinessCard.visibility = View.VISIBLE
+                    parent.addView(binding.cvBusinessCard, index++)
+                }
+                "manual" -> {
+                    binding.cvAddManual.visibility = View.VISIBLE
+                    parent.addView(binding.cvAddManual, index++)
+                }
+            }
+        }
+    }
+
+    private fun showExhibitorDetail(exhibitor: Exhibitor) {
+        binding.incToolbar.apply {
+            tvEventName.text = exhibitor.eventName
+            tvEventLocation.text = exhibitor.exhibitorTitle
+        }
+    }
+
     private fun updatePlayPauseButton() {
         when {
             recordService?.isRecordingPaused() == true -> {
                 binding.ivPlayPauseRecording.setImageResource(R.drawable.ic_play)
             }
+
             recordService?.isRecordingInProgress() == true -> {
                 binding.ivPlayPauseRecording.setImageResource(R.drawable.ic_pause)
             }
+
             else -> {
 //                binding.ivPlayPauseRecording.setImageResource(R.drawable.ic_pause)
             }
@@ -172,7 +259,7 @@ class EvaAddLeadFragment :
     }
 
     private fun showSavedRecordingFile() {
-            showConfirmationDialog()
+        showConfirmationDialog()
     }
 
     private fun showConfirmationDialog() {
@@ -215,8 +302,13 @@ class EvaAddLeadFragment :
             onItemClickListener = { action, leadName ->
                 when (action) {
                     "dismiss" -> deleteRecordingFile(audioFile)
-                    "save_only" -> { recordService?.saveRecordingIntoDb(audioFile, "personal") }
-                    "save" -> { saveRecordingWithLeadDetail(leadName, audioFile) }
+                    "save_only" -> {
+                        recordService?.saveRecordingIntoDb(audioFile, "personal")
+                    }
+
+                    "save" -> {
+                        saveRecordingWithLeadDetail(leadName, audioFile)
+                    }
                 }
                 dismiss()
             }

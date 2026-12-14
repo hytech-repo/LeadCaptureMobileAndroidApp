@@ -10,16 +10,20 @@ import com.eva.lead.capture.data.local.dao.AppDao
 import com.eva.lead.capture.domain.model.entity.Appointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.model.entity.LeadAudioRecording
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
 import com.eva.lead.capture.domain.model.entity.QuickNote
 
 
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
 @Database(
-    entities = [Exhibitor::class, EvaLeadData::class, LeadAudioRecording::class,
+    entities = [Exhibitor::class, EvaLeadForm::class, EvaLeadData::class, LeadAudioRecording::class,
         QuestionInfo::class, DeviceInfo::class, QuickNote::class, Appointment::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -31,6 +35,14 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE lead_data ADD COLUMN field_detail TEXT")
+                db.execSQL("ALTER TABLE lead_data ADD COLUMN quick_note_json TEXT")
+                db.execSQL("ALTER TABLE lead_data ADD COLUMN answer_json TEXT")
+            }
+        }
+
         /**
          * Get the singleton instance of AppDatabase
          */
@@ -41,8 +53,8 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "eva_lead_db" // Name of the DB file
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration(false) // Auto-reset DB on version mismatch (optional)
-//                    .addMigrations(MIGRATION_1_2)
                     .build()
                 INSTANCE = instance
                 instance

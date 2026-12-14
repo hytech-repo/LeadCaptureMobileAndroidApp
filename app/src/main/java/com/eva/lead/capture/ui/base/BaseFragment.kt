@@ -2,6 +2,7 @@ package com.eva.lead.capture.ui.base
 
 import android.app.Dialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -13,11 +14,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.viewbinding.ViewBinding
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.local.AppDatabase
 import com.eva.lead.capture.data.local.PrefManagerImpl
 import com.eva.lead.capture.data.repository.AppDbRepositoryImpl
 import com.eva.lead.capture.domain.repository.AppDbRepository
 import com.eva.lead.capture.domain.repository.PrefManager
+import com.eva.lead.capture.ui.activities.MainActivity
 import com.eva.lead.capture.ui.base.BaseViewModel
 import com.eva.lead.capture.ui.factory.AppViewModelFactory
 import com.eva.lead.capture.utils.AppLogger
@@ -150,5 +153,17 @@ abstract class BaseFragment<VB : ViewBinding, VM : BaseViewModel>(
 
     protected open fun onPermissionResult(permission: Map<String, Boolean>, requestCode: Int) {
 
+    }
+
+    fun clearDataAndMoveToLoginScreen() {
+        viewModel.clearAllData()
+        prefManager.remove(AppConstants.LICENSE_CODE)
+        prefManager.remove(AppConstants.LICENSE_ACTIVATED)
+        prefManager.remove(AppConstants.USER_TOKEN)
+        prefManager.remove(AppConstants.REFRESH_TOKEN)
+        prefManager.remove(AppConstants.TOKEN_EXPIRY)
+        val intent = Intent(mContext, MainActivity::class.java)
+        mContext.startActivity(intent)
+        requireActivity().finishAffinity()
     }
 }

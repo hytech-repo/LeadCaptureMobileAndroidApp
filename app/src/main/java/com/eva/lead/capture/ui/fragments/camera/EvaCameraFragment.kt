@@ -877,6 +877,7 @@ class EvaCameraFragment :
             parentFragmentManager.setFragmentResult("scan_result", bundle)
             findNavController().popBackStack()
         } else {
+            bundle.putString("lead_mode", mode)
             findNavController().navigate(R.id.action_evaCameraFragment_to_evaAddManualLead, bundle)
         }
     }
@@ -941,7 +942,6 @@ class EvaCameraFragment :
          * @param param2 Parameter 2.
          * @return A new instance of fragment EvaCameraFragment.
          */
-        // TODO: Rename and change types and number of parameters
         @JvmStatic
         fun newInstance(param1: String, param2: String) =
             EvaCameraFragment().apply {

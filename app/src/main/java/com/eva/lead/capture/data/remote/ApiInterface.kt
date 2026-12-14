@@ -2,6 +2,7 @@ package com.eva.lead.capture.data.remote
 
 import com.eva.lead.capture.constants.NetworkConfig
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
@@ -11,10 +12,11 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiInterface {
 
-    @POST(NetworkConfig.API_APP_CONFIG)
+    @GET(NetworkConfig.API_APP_CONFIG)
     suspend fun fetchAppConfig(): ApiResponse<AppConfigResponse>
 
     @POST(NetworkConfig.API_LICENSE_VERIFY)
@@ -23,11 +25,15 @@ interface ApiInterface {
     @POST(NetworkConfig.API_LICENSE_ACTIVATE)
     suspend fun activateLicense(@Body request: LicenseActivateRequest): ApiResponse<LicenseActivationData>
 
-    @POST(NetworkConfig.API_LEAD_FORM)
+    @GET(NetworkConfig.API_LEAD_FORM)
     suspend fun fetchLeadForm(): ApiResponse<LeadFormData>
 
     @GET(NetworkConfig.API_GET_LEAD_LIST)
-    suspend fun fetchAllLead(): ApiResponse<Any>
+    suspend fun fetchAllLead(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("last_sync_timestamp") dateTime: String? = null
+    ): ApiResponse<EvaLeadsData>
 
     @POST(NetworkConfig.API_GET_LEAD_LIST)
     suspend fun addLead(): ApiResponse<Any>
@@ -36,7 +42,7 @@ interface ApiInterface {
     suspend fun getLeadDetail(@Path("leadId") route: String): ApiResponse<Any>
 
     @POST(NetworkConfig.API_GET_SESSION)
-    suspend fun getSessionList(): ApiResponse<Any>
+    suspend fun getActiveSession(): ApiResponse<Any>
 
     @POST(NetworkConfig.API_LEAD_APPOINTMENT)
     suspend fun leadAppointment(@Path("leadId") route: String): ApiResponse<Any>

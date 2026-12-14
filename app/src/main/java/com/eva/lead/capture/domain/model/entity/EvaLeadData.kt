@@ -13,7 +13,11 @@ data class EvaLeadData(
     @PrimaryKey(autoGenerate = false)
     var id: Int? = null,
     @ColumnInfo("lead_id")
-    var leadId: String? = null,
+    var leadId: Int? = null,
+    @ColumnInfo("lead_localId")
+    var leadLocalId: String? = null,
+    @ColumnInfo("lead_unique_id")
+    var leadUniqueId: String = "",
     @ColumnInfo("tag")
     val tag: String? = null,
     @ColumnInfo("first_name")
@@ -28,22 +32,42 @@ data class EvaLeadData(
     var designation: String? = null,
     @ColumnInfo("company_name")
     var companyName: String? = null,
-    @ColumnInfo("additional_info")
-    var additionalInfo: String? = null,
+    @ColumnInfo("lead_source")
+    var leadSource: String? = null,
     @ColumnInfo("notes")
     var notes: String? = null,
-    @ColumnInfo("images")
-    var imageFileNames: String? = null,
-    @ColumnInfo("audio_fileId")
-    var audioFilePath: String? = null,
+    @ColumnInfo("captured_at")
+    var captureAt: String? = null,
+    @ColumnInfo("captured_by")
+    var capturedBy: String? = null,
     @ColumnInfo("timestamp")
     var timestamp: Long? = null,
-    @ColumnInfo("quicknote")
-    var quickNote: String? = null,
-    @ColumnInfo("questionAnswer")
-    var questionAnswer: String? = null,
-    @ColumnInfo("is_deleted", defaultValue = "0")
-    var isDeleted: Int = 0,
-    @ColumnInfo("is_sync", defaultValue = "0")
-    var isSync: Int = 0
+    @ColumnInfo("audio_fileId")
+    var audioFilePath: String? = null,
+    @ColumnInfo("created_at")
+    var createdAt: String? = null,
+    @ColumnInfo("updated_at")
+    var updatedAt: String? = null,
+    @ColumnInfo("is_sync", defaultValue = "1")
+    var isSync: Int = 0,
+    @ColumnInfo("field_detail")
+    var fieldDetail: String? = null,
+    @ColumnInfo("quick_note_json")
+    var quickNoteJson: String? = null,
+    @ColumnInfo("answer_json")
+    var answerJson: String? = null,
+
+
+//    @ColumnInfo("additional_info")
+//    var additionalInfo: String? = null,
+//    @ColumnInfo("images")
+//    var imageFileNames: String? = null,
+//    @ColumnInfo("quicknote")
+//    var quickNote: String? = null,
+//    @ColumnInfo("questionAnswer")
+//    var questionAnswer: String? = null,
+//    @ColumnInfo("is_deleted", defaultValue = "0")
+//    var isDeleted: Int = 0,
+//    @ColumnInfo("is_sync", defaultValue = "0")
+//    var isSync: Int = 0
 ): Parcelable
