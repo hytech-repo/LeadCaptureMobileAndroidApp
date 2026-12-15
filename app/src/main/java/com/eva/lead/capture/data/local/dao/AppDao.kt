@@ -9,7 +9,7 @@ import androidx.room.RawQuery
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.domain.model.entity.EvaLeadForm
@@ -58,14 +58,20 @@ interface AppDao {
     @Query("SELECT * FROM lead_data where lead_id = :leadId")
     fun getLeadById(leadId: String): Flow<EvaLeadData?>
 
+    @Query("SELECT * FROM lead_data WHERE lead_localId = :leadLocalId LIMIT 1")
+    fun getLeadByLocalId(leadLocalId: String): Flow<EvaLeadData?>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAppointment(appointment: Appointment): Long
+    suspend fun insertAppointment(appointment: EvaLeadAppointment): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAppointments(appointments: List<EvaLeadAppointment>): List<Long>
 
     @Update
-    suspend fun updateAppoinment(appointment: Appointment): Int
+    suspend fun updateAppoinment(appointment: EvaLeadAppointment): Int
 
-    @Query("select * from appointments where isDelete='0' ORDER BY id DESC")
-    fun getAllAppointments(): Flow<List<Appointment>?>
+    @Query("select * from appointments where isDelete='0' ORDER BY rowid DESC")
+    fun getAllAppointments(): Flow<List<EvaLeadAppointment>?>
 
     @Update
     suspend fun updateQuestionInfo(questionInfo: QuestionInfo)

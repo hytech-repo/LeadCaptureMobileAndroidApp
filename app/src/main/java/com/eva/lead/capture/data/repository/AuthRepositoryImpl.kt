@@ -3,6 +3,8 @@ package com.eva.lead.capture.data.repository
 import com.eva.lead.capture.data.remote.ApiInterface
 import com.eva.lead.capture.data.remote.safeApiCall
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.EvaAppointmentsData
 import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
@@ -37,6 +39,14 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
         return safeApiCall { api.fetchAllLead(page, limit, timestamp) }
     }
 
+    override suspend fun fetchAllAppointment(
+        page: Int,
+        limit: Int,
+        timestamp: String?
+    ): ResultWrapper<EvaAppointmentsData> {
+        return safeApiCall { api.fetchAllAppointment(page, limit, timestamp) }
+    }
+
     override suspend fun addLead(): ResultWrapper<Any> {
         return safeApiCall { api.addLead() }
     }
@@ -49,5 +59,12 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
         return safeApiCall { api.getActiveSession() }
     }
 
+    override suspend fun getS3Credentials(): ResultWrapper<CredS3Response> {
+        return safeApiCall { api.getS3Credentials() }
+    }
+
+    override suspend fun attendeeLogout(): ResultWrapper<Any> {
+        return safeApiCall { api.attendeeLogout() }
+    }
 
 }

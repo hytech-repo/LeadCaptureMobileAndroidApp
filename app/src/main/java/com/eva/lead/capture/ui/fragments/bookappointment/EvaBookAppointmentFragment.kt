@@ -19,7 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.FragmentEvaBookAppointmentBinding
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.services.EvaRecordAudioService
 import com.eva.lead.capture.ui.activities.EventHostActivity
@@ -32,6 +32,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class EvaBookAppointmentFragment :
     BaseFragment<FragmentEvaBookAppointmentBinding, EvaBookAppointmentViewModel>(
@@ -41,7 +42,7 @@ class EvaBookAppointmentFragment :
     private lateinit var lastGeneratedDate: LocalDate
     private var isLoading = false
     private var leadDetail: EvaLeadData? = null
-    private var reScheduleAppoinment: Appointment? = null
+    private var reScheduleAppoinment: EvaLeadAppointment? = null
     private var recordService: EvaRecordAudioService? = null
 
     private var firstHour: Int = 10
@@ -160,7 +161,7 @@ class EvaBookAppointmentFragment :
                 arguments!!.getParcelable("lead_detail")
             }
             reScheduleAppoinment = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                arguments!!.getParcelable("appointment_detail", Appointment::class.java)
+                arguments!!.getParcelable("appointment_detail", EvaLeadAppointment::class.java)
             } else {
                 arguments!!.getParcelable("appointment_detail")
             }
@@ -304,7 +305,13 @@ class EvaBookAppointmentFragment :
     }
 
     private fun saveAppointmentIntoDb() {
-        val appointment = Appointment()
+        val appointment = EvaLeadAppointment()
+        appointment.appointmentLocalId = reScheduleAppoinment?.appointmentLocalId?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString()
+        appointment.serverId = reScheduleAppoinment?.serverId
+        appointment.appointmentId = reScheduleAppoinment?.appointmentId
+        appointment.leadUniqueId = leadDetail?.leadUniqueId ?: reScheduleAppoinment?.leadUniqueId
+        appointment.isSync = 0
         appointment.userName = selectedLeadUserName
         appointment.userEmail = binding.etEmail.text.toString()
         appointment.appointmentMode = if (binding.rbInPerson.isChecked) "person" else "virtual"

@@ -10,7 +10,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.FileProvider
 import androidx.core.widget.doOnTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
@@ -20,12 +22,8 @@ import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ToastType
-import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.showToast
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileWriter
 
 class EvaLeadListFragment :
     BaseFragment<FragmentEvaLeadListBinding, EvaLeadListViewModel>(EvaLeadListViewModel::class.java) {
@@ -100,15 +98,17 @@ class EvaLeadListFragment :
 
         }
         binding.rgTags.setOnCheckedChangeListener { rg, checkBtnId ->
-            tags = mutableListOf(if (checkBtnId == R.id.cbAll) {
-                "all"
-            } else if (checkBtnId == R.id.cbHotLead) {
-                "hot"
-            } else if (checkBtnId == R.id.cbMediumLead) {
-                "medium"
-            } else {
-                "cold"
-            })
+            tags = mutableListOf(
+                if (checkBtnId == R.id.cbAll) {
+                    "all"
+                } else if (checkBtnId == R.id.cbHotLead) {
+                    "hot"
+                } else if (checkBtnId == R.id.cbMediumLead) {
+                    "medium"
+                } else {
+                    "cold"
+                }
+            )
             filterListAccordingToTags()
         }
 //        binding.cbAll.setOnCheckedChangeListener { btn, isChecked ->
@@ -171,7 +171,10 @@ class EvaLeadListFragment :
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
 //            putExtra(Intent.EXTRA_EMAIL, arrayOf("recipient@example.com"))
             putExtra(Intent.EXTRA_SUBJECT, "Exported Leads from EVA Lead Capture")
-            putExtra(Intent.EXTRA_TEXT, "Hi \n\n Please find attached the zipped lead folders along with the CSV file containing all lead details.")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Hi \n\n Please find attached the zipped lead folders along with the CSV file containing all lead details."
+            )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
@@ -187,7 +190,7 @@ class EvaLeadListFragment :
         position: Int
     ) {
         val bundle = Bundle()
-        bundle.putParcelable("lead_detail", data)
+        bundle.putString("lead_local_id", data.leadLocalId)
         findNavController().navigate(R.id.action_evaLeadListFragment_to_evaAddManualLead, bundle)
     }
 
@@ -197,7 +200,7 @@ class EvaLeadListFragment :
         leadListAdapter.setLeadDataList(record)
         if (!record.isNullOrEmpty()) {
             binding.tvLeadCounts.visibility = View.VISIBLE
-            binding.tvLeadCounts.text = "${record?.size?: 0} Leads"
+            binding.tvLeadCounts.text = "${record?.size ?: 0} Leads"
         }
     }
 
@@ -241,19 +244,17 @@ class EvaLeadListFragment :
 
     private fun fetchLeadList() {
         lifecycleScope.launch {
-            leadList = viewModel.getLeadList().firstOrNull()
-            if (leadList != null) {
-                leadListAdapter.setLeadDataList(leadList!!)
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.getLeadList().collect {
+                        leadList = it
+                        leadListAdapter.setLeadDataList(it)
+                        showLeadListOnUI(leadList)
+                    }
+                }
             }
-            showLeadListOnUI(leadList)
         }
     }
-
-    private fun updateCountOnUI(leadList: List<EvaLeadData>?) {
-        val count = leadList?.size ?: 0
-        binding.tvLeadCounts.text = "$count Leads"
-    }
-
 
     companion object {
         fun newInstance() = EvaLeadListFragment()

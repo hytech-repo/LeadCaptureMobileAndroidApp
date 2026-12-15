@@ -20,12 +20,16 @@ import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaHomeBinding
-import com.eva.lead.capture.domain.model.entity.Exhibitor
+import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.S3ConfigModel
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.Exhibitor
+import com.eva.lead.capture.domain.worker.EvaLeadAppointmentSyncWorker
 import com.eva.lead.capture.domain.worker.EvaLeadSyncWorker
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.RoundedBarChartRenderer
+import com.eva.lead.capture.utils.S3Manager
 import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.hasInternet
 import com.eva.lead.capture.utils.loadImageFromFile
@@ -40,6 +44,7 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -52,6 +57,7 @@ class EvaHomeFragment :
     private lateinit var mContext: Context
     private var leadList: List<EvaLeadData>? = mutableListOf()
     private var licenseCode: String? = null
+    private var s3ConfigModel: S3ConfigModel? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -77,8 +83,8 @@ class EvaHomeFragment :
 
     private fun initRepo() {
         val token = prefManager.get(AppConstants.USER_TOKEN, "")
-        RetrofitClient.setAuthTokenProvider { token }
         val authRepository = AuthRepositoryImpl(RetrofitClient.apiService)
+        RetrofitClient.setAuthTokenProvider { token }
         viewModel.initRepo(authRepository)
     }
 
@@ -101,6 +107,7 @@ class EvaHomeFragment :
     private fun initObserver() {
         viewModel.apply {
             observe(session) { startWorker() }
+            observe(s3Cred) { decodeResponse(it) }
             observe(failure) {
                 if (it.serviceName == "session") {
                     clearDataAndMoveToLoginScreen()
@@ -154,14 +161,34 @@ class EvaHomeFragment :
                 binding.ivBoothBanner.loadImageFromFile(boothBannerFile)
             }
         }
+
+        viewModel.fetchS3Credentials()
+    }
+
+    private fun decodeResponse(response: CredS3Response?) {
+        response?.let {
+            val data = it.data
+            if (data.isNotEmpty()) {
+                val token = prefManager.get(AppConstants.USER_TOKEN, "")
+                val s3Manager = S3Manager.getInstance(mContext.applicationContext)
+                val s3Data = s3Manager.decryptS3Data(data, token)
+                s3ConfigModel = Gson().fromJson(s3Data, S3ConfigModel::class.java)
+                if (s3ConfigModel != null) {
+                    s3Manager.configure(s3ConfigModel!!, it.paths)
+                }
+            }
+        }
     }
 
     private fun startWorker() {
         val leadSyncWorker = OneTimeWorkRequestBuilder<EvaLeadSyncWorker>()
             .build()
+        val leadAppointmentWorker = OneTimeWorkRequestBuilder<EvaLeadAppointmentSyncWorker>()
+            .build()
 
         val workManager = WorkManager.getInstance(mContext)
         workManager.beginUniqueWork("lead_sync", ExistingWorkPolicy.REPLACE, leadSyncWorker)
+            .then(leadAppointmentWorker)
             .enqueue()
 
     }
@@ -186,30 +213,33 @@ class EvaHomeFragment :
     }
 
     private fun showLineChart(leadList: List<EvaLeadData>) {
-        val sortedLeads = leadList.filter { it.timestamp != null }.sortedBy { it.timestamp }
+        val sortedLeads = leadList.filter { it.timestamp != null && it.timestamp!! > 0L }
+            .sortedBy { it.timestamp }
         binding.tvLineLeadCount.text = "${leadList.size}"
 
         if (leadList.isNotEmpty()) {
             binding.cvTotolLeadGraph.visibility = View.VISIBLE
         }
 
-//        val hourFormatter = SimpleDateFormat("yyyy-MM-dd HH:00", Locale.getDefault())
-        val hourLabelFormatter = SimpleDateFormat("HH:00", Locale.getDefault())
-
+        val dayLabelFormatter = SimpleDateFormat("dd MMM", Locale.getDefault())
         val calendar = Calendar.getInstance()
-        val groupedByHour = sortedLeads.groupBy { lead ->
+        val groupedByDay = sortedLeads.groupBy { lead ->
             calendar.timeInMillis = lead.timestamp!!
+            calendar.set(Calendar.HOUR_OF_DAY, 0)
             calendar.set(Calendar.MINUTE, 0)
             calendar.set(Calendar.SECOND, 0)
             calendar.set(Calendar.MILLISECOND, 0)
             calendar.timeInMillis
+        }.toSortedMap()
+
+        val dayLabels = groupedByDay.keys.map { dayTimestamp ->
+            dayLabelFormatter.format(Date(dayTimestamp))
+        }
+        val entries = groupedByDay.values.mapIndexed { index, leadsOnDay ->
+            Entry(index.toFloat(), leadsOnDay.size.toFloat())
         }
 
-        val entries = groupedByHour.entries.map { (hourTimestamp, leadsAtHour) ->
-            Entry(hourTimestamp.toFloat(), leadsAtHour.size.toFloat())
-        }.sortedBy { it.x }
-
-        val dataSet = LineDataSet(entries, "Leads by Hour").apply {
+        val dataSet = LineDataSet(entries, "Leads by Day").apply {
             color = R.color.color_bluish_purple.toColor(mContext)
             setCircleColor(R.color.color_bluish_purple.toColor(mContext))
             circleRadius = 3f
@@ -219,27 +249,29 @@ class EvaHomeFragment :
             setDrawFilled(true)
             fillColor = R.color.color_purple_light.toColor(mContext)
             fillAlpha = 50
+//            valueFormatter = object : ValueFormatter() {
+//                override fun getFormattedValue(value: Float): String {
+//                    return value.toInt().toString()
+//                }
+//            }
         }
 
         val lineData = LineData(dataSet)
         binding.lineChart.apply {
             data = lineData
-            description.text = "Time in hour"
+            description.text = "Leads by Day"
             axisRight.isEnabled = false
             axisLeft.axisMinimum = 0f
+            axisLeft.granularity = 1f
+            axisLeft.isGranularityEnabled = true
             axisLeft.setDrawGridLines(false)
             xAxis.setDrawGridLines(false)
             xAxis.position = XAxis.XAxisPosition.BOTTOM
-//            xAxis.labelRotationAngle = -45f
-            xAxis.granularity = 60 * 60 * 1000f
+            xAxis.granularity = 1f
+            xAxis.isGranularityEnabled = true
+            xAxis.valueFormatter = IndexAxisValueFormatter(dayLabels)
             axisRight.setDrawGridLines(false)
             legend.isEnabled = true
-
-            xAxis.valueFormatter = object : ValueFormatter() {
-                override fun getFormattedValue(value: Float): String {
-                    return hourLabelFormatter.format(Date(value.toLong()))
-                }
-            }
             invalidate()
         }
     }
@@ -247,7 +279,7 @@ class EvaHomeFragment :
     private fun showBarChart(leadList: List<EvaLeadData>) {
         val tagCounts = leadList.groupingBy { it.tag ?: "Unknown" }.eachCount()
         val barEntries = ArrayList<BarEntry>()
-        val tags = arrayOf("hot", "medium", "cold", "appointment")
+        val tags = arrayOf("hot", "medium", "cold")
         binding.tvBarLeadCount.text = "${leadList.size}"
         if (leadList.isNotEmpty()) {
             binding.cvTotalLeadBarChart.visibility = View.VISIBLE

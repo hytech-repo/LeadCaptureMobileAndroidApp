@@ -45,6 +45,7 @@ import com.eva.lead.capture.domain.model.LeadTag
 import com.eva.lead.capture.domain.model.QuickNote
 import com.eva.lead.capture.domain.model.SavedQuestionAnswer
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.QuestionInfo
 import com.eva.lead.capture.services.EvaRecordAudioService
 import com.eva.lead.capture.ui.activities.EventHostActivity
@@ -52,6 +53,7 @@ import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
 import com.eva.lead.capture.ui.fragments.camera.CapturedBusinessCardData
 import com.eva.lead.capture.utils.ToastType
+import com.eva.lead.capture.utils.convertIntoDate
 import com.eva.lead.capture.utils.formatDuration
 import com.eva.lead.capture.utils.getDrawableStatus
 import com.eva.lead.capture.utils.getExternalFolderPath
@@ -60,8 +62,11 @@ import com.eva.lead.capture.utils.showToast
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.TimeZone
+import java.util.UUID
 
 class EvaLeadFormFragment :
     BaseFragment<FragmentEvaLeadFormBinding, EvaLeadFormViewModel>(EvaLeadFormViewModel::class.java) {
@@ -77,10 +82,13 @@ class EvaLeadFormFragment :
     private var isBound = false
     private var userInfo: CapturedBusinessCardData? = null
     private var leadDetail: EvaLeadData? = null
+    private var leadLocalId: String? = null
     private val emailRegex = Regex(AppConstants.EMAIL_REGEX)
     private val phoneRegex = Regex(AppConstants.PHONE_REGEX)
     private val audioPermission = arrayOf(Manifest.permission.RECORD_AUDIO)
-    private var selectedFile = arrayListOf<String>()
+    private val selectedSlots = arrayOfNulls<String>(2)
+    private var clickedImageSlot: Int = -1
+    private var isBundleInitialized = false
     private var mediaPlayer: MediaPlayer? = null
     private var isMuted = false
     private var leadMode: String = "manual"
@@ -99,16 +107,24 @@ class EvaLeadFormFragment :
         super.onCreate(savedInstanceState)
 
         parentFragmentManager.setFragmentResultListener("scan_result", this) { _, bundle ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                userInfo = bundle.getParcelable("user_info", CapturedBusinessCardData::class.java)
+            val scanData = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                bundle.getParcelable("user_info", CapturedBusinessCardData::class.java)
             } else {
-                userInfo = bundle.getParcelable<CapturedBusinessCardData>("user_info")
+                bundle.getParcelable<CapturedBusinessCardData>("user_info")
             }
 
-            userInfo?.let { randerInfo(it) }
-            userInfo?.imagePath?.let {
-                selectedFile.add(it)
-                mediaAdapter.setList(selectedFile)
+            scanData?.let { data ->
+                if (data.qrCodes.isNotEmpty() || data.businessCardInfo.isNotEmpty()) {
+                    userInfo = data
+                    randerInfo(data)
+                }
+                val targetSlot = when {
+                    clickedImageSlot in selectedSlots.indices -> clickedImageSlot
+                    else -> selectedSlots.indexOfFirst { it.isNullOrEmpty() }.takeIf { it != -1 } ?: 0
+                }
+                selectedSlots[targetSlot] = data.imagePath
+                clickedImageSlot = -1
+                mediaAdapter.setList(selectedSlots.toList())
             }
         }
     }
@@ -140,7 +156,8 @@ class EvaLeadFormFragment :
     }
 
     private fun initBundle() {
-        if (arguments != null) {
+        if (arguments != null && !isBundleInitialized) {
+            isBundleInitialized = true
             this.checkUserBundle()
             this.checkLeadDetail()
         }
@@ -154,19 +171,15 @@ class EvaLeadFormFragment :
         }
         leadMode = arguments!!.getString("lead_mode", "manual")
         if (userInfo != null) {
-            selectedFile = arrayListOf()
-            val image = userInfo!!.imagePath
-            selectedFile.add(image)
+            selectedSlots[0] = userInfo!!.imagePath
         }
     }
 
     private fun checkLeadDetail() {
-        leadDetail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arguments!!.getParcelable("lead_detail", EvaLeadData::class.java)
-        } else {
-            arguments!!.getParcelable("lead_detail")
-        }
+        leadLocalId = arguments?.getString("lead_local_id")
     }
+
+    private fun isEditMode(): Boolean = !leadLocalId.isNullOrBlank()
 
     private fun showLeadDetailOnUI(leadDetail: EvaLeadData) {
         binding.btnSave.text = "Update Lead"
@@ -262,10 +275,11 @@ class EvaLeadFormFragment :
     }
 
     private fun init() {
-        val title = if (leadDetail == null) "Add Manually" else "Lead Details"
+        val editMode = isEditMode()
+        val title = if (editMode) "Lead Details" else "Add Manually"
         binding.incToolbar.tvTitle.text = title
         binding.incToolbar.llcbtn.visibility = View.GONE
-        binding.incToolbar.tvRecording.visibility = View.VISIBLE
+        binding.incToolbar.tvRecording.visibility = if (editMode) View.GONE else View.VISIBLE
 
         userInfo?.let { this.randerInfo(it) }
 
@@ -306,7 +320,7 @@ class EvaLeadFormFragment :
             if (!jobTitle.isNullOrEmpty()) {
                 dynamicEditTexts["job_title"]?.setText(jobTitle)
             }
-            mediaAdapter.setList(selectedFile)
+            mediaAdapter.setList(selectedSlots.toList())
         }
     }
 
@@ -315,15 +329,24 @@ class EvaLeadFormFragment :
             layoutManager = LinearLayoutManager(mContext, LinearLayoutManager.HORIZONTAL, false)
             adapter = mediaAdapter
         }
+        mediaAdapter.setList(selectedSlots.toList())
     }
 
     private fun initListener() {
-        mediaAdapter.onItemClickListener = { path, action, position ->
+        mediaAdapter.onItemClickListener = { _, action, position ->
             if (action == "add") {
+                clickedImageSlot = position
                 openCameraForClickedImage()
             } else if (action == "remove") {
-                selectedFile.remove(path)
-                mediaAdapter.setList(selectedFile)
+                if (position in selectedSlots.indices) {
+                    val image = selectedSlots[position]
+                    val file = File(image)
+                    if (file.exists()) {
+                        file.delete()
+                    }
+                    selectedSlots[position] = null
+                    mediaAdapter.setList(selectedSlots.toList())
+                }
             }
         }
         binding.incAudio.btnPlayPause.setOnClickListener {
@@ -364,8 +387,13 @@ class EvaLeadFormFragment :
     }
 
     private fun randerLeadDetail() {
-        if (leadDetail != null) {
-            showLeadDetailOnUI(leadDetail!!)
+        lifecycleScope.launch {
+            if (!leadLocalId.isNullOrEmpty()) {
+                leadDetail = viewModel.getLeadByLocalId(leadLocalId!!).firstOrNull()
+                if (leadDetail != null) {
+                    showLeadDetailOnUI(leadDetail!!)
+                }
+            }
         }
     }
 
@@ -708,7 +736,7 @@ class EvaLeadFormFragment :
 
     private fun openCameraForClickedImage() {
         val bundle = Bundle()
-        bundle.putString("model", "manual")
+        bundle.putString("mode", "manual")
         bundle.putBoolean("send_fragment_result", true)
         findNavController().navigate(R.id.action_evaAddManualLead_to_evaCameraFragment, bundle)
     }
@@ -726,7 +754,7 @@ class EvaLeadFormFragment :
             log.d("Recording", "progress: $progress, ampl $ampl")
             binding.incToolbar.tvRecording.text = duration
         }
-        if (leadDetail == null) {
+        if (!isEditMode()) {
             recordService?.startRecording()
             if (recordService?.isRecordingPaused() == true) {
                 recordService?.resumeRecording()
@@ -743,10 +771,10 @@ class EvaLeadFormFragment :
     }
 
 
-    private var questionList: List<QuestionInfo> = emptyList()
-    private var localQuestionList: List<QuestionInfo> = emptyList()
-    private var quickNoteList: List<QuickNote> = emptyList()
-    private var currentLeadForm: com.eva.lead.capture.domain.model.entity.EvaLeadForm? = null
+//    private var questionList: List<QuestionInfo> = emptyList()
+//    private var localQuestionList: List<QuestionInfo> = emptyList()
+//    private var quickNoteList: List<QuickNote> = emptyList()
+    private var currentLeadForm: EvaLeadForm? = null
 
     private val gson = Gson()
     private val dynamicEditTexts = mutableMapOf<String, EditText>()
@@ -760,31 +788,16 @@ class EvaLeadFormFragment :
             observe(loader) { showLoader() }
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
                 launch {
+                    if (!leadLocalId.isNullOrBlank() && leadDetail == null) {
+                        leadDetail = viewModel.getLeadByLocalId(leadLocalId!!).firstOrNull()
+                    }
                     viewModel.fetchFormField().collect {
                         currentLeadForm = it
                         updateFormUI()
                     }
                 }
-//                launch {
-//                    viewModel.fetchQuestions("remote").collect {
-//                        questionList = it ?: emptyList()
-//                        updateFormUI()
-//                    }
-//                }
-//                launch {
-//                    viewModel.fetchQuestions("question").collect {
-//                        localQuestionList = it ?: emptyList()
-//                        updateFormUI()
-//                    }
-//                }
-//                launch {
-//                    viewModel.getActiveQuickNote().collect {
-//                        quickNoteList = it ?: emptyList()
-//                        updateFormUI()
-//                    }
-//                }
             }
         }
     }
@@ -1116,8 +1129,9 @@ class EvaLeadFormFragment :
         val tagKey = dynamicTags[binding.rgLeads.checkedRadioButtonId] ?: ""
 
         var namesCommaSeparated = ""
-        if (selectedFile.isNotEmpty()) {
-            val fileNames = selectedFile.mapNotNull { filePath ->
+        val selectedImages = selectedSlots.filterNotNull()
+        if (selectedImages.isNotEmpty()) {
+            val fileNames = selectedImages.mapNotNull { filePath ->
                 val file = File(filePath)
                 if (file.exists()) file.name else null
             }
@@ -1156,9 +1170,17 @@ class EvaLeadFormFragment :
             ?: currentFieldValues["designation"]
             ?: leadDetail?.designation.orEmpty()
         val notes = currentFieldValues["notes"] ?: leadDetail?.notes.orEmpty()
+        val leadLocalId = leadDetail?.leadLocalId?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString()
+        val timeStamp = System.currentTimeMillis()
+        val captureTime = leadDetail?.captureAt ?: timeStamp.convertIntoDate("yyyy-MM-dd'T'HH:mm:ssXXX",
+            TimeZone.getTimeZone("UTC"))
+        val updatedTime = timeStamp.convertIntoDate("yyyy-MM-dd'T'HH:mm:ssXXX",
+            TimeZone.getTimeZone("UTC"))
 
         return EvaLeadData(
             leadId = leadDetail?.leadId,
+            leadLocalId = leadLocalId,
             leadUniqueId = leadDetail?.leadUniqueId ?: "",
             firstName = firstName,
             lastName = lastName,
@@ -1169,13 +1191,15 @@ class EvaLeadFormFragment :
             notes = notes,
             tag = tagKey,
             leadSource = leadDetail?.leadSource ?: leadMode,
-            captureAt = leadDetail?.captureAt,
+            captureAt = captureTime,
             capturedBy = leadDetail?.capturedBy,
-            createdAt = leadDetail?.createdAt,
-            timestamp = leadDetail?.timestamp ?: System.currentTimeMillis(),
+            createdAt = captureTime,
+            updatedAt = updatedTime,
+            timestamp = leadDetail?.timestamp ?: timeStamp,
             fieldDetail = fieldDetailJson,
             quickNoteJson = quickNoteJson,
             answerJson = answerJson,
+            isSync = 0,
         )
     }
 

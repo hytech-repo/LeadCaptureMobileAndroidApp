@@ -8,14 +8,14 @@ import androidx.room.PrimaryKey
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
-@Entity(tableName = "lead_data", indices = [Index(value = ["lead_id"], unique = true)])
+@Entity(tableName = "lead_data", primaryKeys = ["lead_localId"], indices = [Index(value = ["lead_localId"], unique = true)])
 data class EvaLeadData(
-    @PrimaryKey(autoGenerate = false)
+//    @PrimaryKey(autoGenerate = false)
     var id: Int? = null,
     @ColumnInfo("lead_id")
     var leadId: Int? = null,
     @ColumnInfo("lead_localId")
-    var leadLocalId: String? = null,
+    var leadLocalId: String = "",
     @ColumnInfo("lead_unique_id")
     var leadUniqueId: String = "",
     @ColumnInfo("tag")
@@ -49,7 +49,7 @@ data class EvaLeadData(
     @ColumnInfo("updated_at")
     var updatedAt: String? = null,
     @ColumnInfo("is_sync", defaultValue = "1")
-    var isSync: Int = 0,
+    var isSync: Int = 1,
     @ColumnInfo("field_detail")
     var fieldDetail: String? = null,
     @ColumnInfo("quick_note_json")

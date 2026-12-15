@@ -11,6 +11,7 @@ import com.eva.lead.capture.ui.base.BaseViewModel
 import com.eva.lead.capture.utils.ResultWrapper
 import com.eva.lead.capture.utils.SingleLiveEvent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class EvaLeadFormViewModel(mContext: Context) : BaseViewModel(mContext) {
@@ -41,6 +42,10 @@ class EvaLeadFormViewModel(mContext: Context) : BaseViewModel(mContext) {
     }
 
     fun fetchFormField(): Flow<EvaLeadForm?> {
-        return repositoryDb.getLeadForm()
+        return repositoryDb.getLeadForm().distinctUntilChanged()
+    }
+
+    fun getLeadByLocalId(leadLocalId: String): Flow<EvaLeadData?> {
+        return repositoryDb.getLeadByLocalId(leadLocalId)
     }
 }

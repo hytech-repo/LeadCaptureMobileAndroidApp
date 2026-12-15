@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.eva.lead.capture.data.local.converter.Converters
 import com.eva.lead.capture.data.local.dao.AppDao
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.domain.model.entity.EvaLeadForm
@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Exhibitor::class, EvaLeadForm::class, EvaLeadData::class, LeadAudioRecording::class,
-        QuestionInfo::class, DeviceInfo::class, QuickNote::class, Appointment::class],
+        QuestionInfo::class, DeviceInfo::class, QuickNote::class, EvaLeadAppointment::class],
     version = 2,
     exportSchema = false
 )

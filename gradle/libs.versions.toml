@@ -33,6 +33,7 @@ googleCloudSpeech = "4.99.0"
 mpandroidchart = "v3.1.0"
 zxing-android = "4.3.0"
 worker = "2.9.0"
+amazonaws = "2.73.0"
 #desuger = "2.0.3"
 mail = "1.6.8"
 
@@ -80,6 +81,8 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlbarcode" }
 mlkit-text-recog = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mltextrecog" }
 google-cloud-speech = { module = "com.google.cloud:google-cloud-speech", version.ref = "googleCloudSpeech" }
+amazon-sdk-s3 = { group = "com.amazonaws", name = "aws-android-sdk-s3", version.ref = "amazonaws" }
+amazon-cognito = { group = "com.amazonaws", name = "aws-android-sdk-cognitoidentityprovider", version.ref = "amazonaws" }
 android-mpandroidchart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpandroidchart" }
 
 android-retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

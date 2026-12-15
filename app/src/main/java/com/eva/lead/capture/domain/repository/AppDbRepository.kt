@@ -1,6 +1,6 @@
 package com.eva.lead.capture.domain.repository
 
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.domain.model.entity.EvaLeadForm
@@ -31,13 +31,15 @@ interface AppDbRepository {
 
     fun getLeadById(leadId: String): Flow<EvaLeadData?>
 
+    fun getLeadByLocalId(leadLocalId: String): Flow<EvaLeadData?>
+
     fun getAllLeads(): Flow<List<EvaLeadData>?>
 
-    suspend fun insertAppointment(appointment: Appointment): Long
+    suspend fun insertAppointment(appointment: EvaLeadAppointment): Long
 
-    suspend fun updateAppointment(appointment: Appointment): Int
+    suspend fun updateAppointment(appointment: EvaLeadAppointment): Int
 
-    fun getAllApointments(): Flow<List<Appointment>?>
+    fun getAllApointments(): Flow<List<EvaLeadAppointment>?>
 
     suspend fun insertQuestionInfo(questionInfo: QuestionInfo): Long
 

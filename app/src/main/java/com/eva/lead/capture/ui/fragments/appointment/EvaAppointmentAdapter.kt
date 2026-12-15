@@ -8,16 +8,16 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.ItemAppointmentBinding
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.utils.changeDrawableBgAndStroke
 import com.eva.lead.capture.utils.convertIntoDate
 
 class EvaAppointmentAdapter(val mContext: Context) :
     RecyclerView.Adapter<EvaAppointmentAdapter.EvaAppointmentVH>() {
 
-    private var appointmentList: List<Appointment>? = null
+    private var appointmentList: List<EvaLeadAppointment>? = null
 
-    var onItemClickListener: (model: Appointment, view: View, position: Int) -> Unit =
+    var onItemClickListener: (model: EvaLeadAppointment, view: View, position: Int) -> Unit =
         { model, id, position -> }
 
     override fun onCreateViewHolder(
@@ -38,7 +38,7 @@ class EvaAppointmentAdapter(val mContext: Context) :
 
     override fun getItemCount(): Int = appointmentList?.size ?: 0
 
-    fun setAppointmentList(list: List<Appointment>) {
+    fun setAppointmentList(list: List<EvaLeadAppointment>) {
         this.appointmentList = list
         notifyDataSetChanged()
     }
@@ -47,7 +47,7 @@ class EvaAppointmentAdapter(val mContext: Context) :
         RecyclerView.ViewHolder(binding.root) {
 
         @SuppressLint("DefaultLocale")
-        fun bind(model: Appointment, position: Int) {
+        fun bind(model: EvaLeadAppointment, position: Int) {
             binding.userName.text = model.userName
             binding.countdownTimer.background = mContext.changeDrawableBgAndStroke(
                 R.drawable.bg_rounded_status,

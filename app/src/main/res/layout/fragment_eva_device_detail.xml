@@ -29,7 +29,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:fontFamily="@font/sf_pro_bold"
-                android:text="Enter Your Device Name"
+                android:text="Staff Details"
                 android:textAlignment="center"
                 android:textColor="#000000"
                 android:textSize="17sp"

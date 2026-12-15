@@ -17,7 +17,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.FragmentEvaAppointmentBinding
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import kotlinx.coroutines.flow.firstOrNull
@@ -84,7 +84,7 @@ class EvaAppointmentFragment :
     }
 
     private fun showPopupMenu(
-        model: Appointment,
+        model: EvaLeadAppointment,
         view: View,
         position: Int
     ) {
@@ -122,7 +122,7 @@ class EvaAppointmentFragment :
     }
 
     private fun rescheduleAppointment(
-        model: Appointment,
+        model: EvaLeadAppointment,
         position: Int
     ) {
         val bundle = Bundle()
@@ -135,7 +135,7 @@ class EvaAppointmentFragment :
     }
 
     private fun cancelAppointment(
-        model: Appointment,
+        model: EvaLeadAppointment,
         position: Int
     ) {
         model.isDelete = true
@@ -145,7 +145,7 @@ class EvaAppointmentFragment :
     }
 
     private fun checkCalendarPermission(
-        model: Appointment,
+        model: EvaLeadAppointment,
         position: Int
     ) {
         if (!hasPermission(calendarPermissions)) {
@@ -163,7 +163,7 @@ class EvaAppointmentFragment :
     }
 
     private fun navigateToAppointmentDetail(
-        model: Appointment,
+        model: EvaLeadAppointment,
         position: Int
     ) {
         val bundle = Bundle()
@@ -185,7 +185,7 @@ class EvaAppointmentFragment :
         }
     }
 
-    private fun addAppointmentIntoCalendar(appointment: Appointment) {
+    private fun addAppointmentIntoCalendar(appointment: EvaLeadAppointment) {
         val beginTime = appointment.timestamp ?: 0L  // 1 hour later
         val endTime = beginTime + 3600000  // 1 hour duration
 

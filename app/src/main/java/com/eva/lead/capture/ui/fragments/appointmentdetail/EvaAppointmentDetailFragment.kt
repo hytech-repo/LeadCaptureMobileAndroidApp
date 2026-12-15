@@ -11,7 +11,7 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.navigation.fragment.findNavController
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.FragmentEvaAppointmentDetailBinding
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.convertIntoDate
 
@@ -25,7 +25,7 @@ class EvaAppointmentDetailFragment :
     }
 
     private lateinit var mContext: Context
-    private var appointment: Appointment? = null
+    private var appointment: EvaLeadAppointment? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -54,7 +54,7 @@ class EvaAppointmentDetailFragment :
     private fun initBundle() {
         if (arguments != null) {
             appointment = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                arguments!!.getParcelable("appointment_detail", Appointment::class.java)
+                arguments!!.getParcelable("appointment_detail", EvaLeadAppointment::class.java)
             } else {
                 arguments!!.getParcelable("appointment_detail")
             }

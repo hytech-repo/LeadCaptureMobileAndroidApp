@@ -21,7 +21,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.DisplayMetrics
 import android.util.Patterns
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -329,11 +328,24 @@ fun Long.convertIntoDate(): String {
     return ""
 }
 
-fun Long.convertIntoDate(patteren: String): String {
+fun String.toTimestamp(): Long {
+    return try {
+        val sdf = SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            Locale.US
+        )
+        sdf.timeZone = TimeZone.getDefault()
+        sdf.parse(this)?.time ?: 0L
+    } catch (e: Exception) {
+        0L
+    }
+}
+
+fun Long.convertIntoDate(patteren: String, tz: TimeZone = TimeZone.getDefault()): String {
     try {
         val date = Date(this)
         val format = SimpleDateFormat(patteren)
-        format.timeZone = TimeZone.getDefault()
+        format.timeZone = tz
         return format.format(date)
     } catch (e: java.lang.Exception) {
     }
@@ -510,7 +522,8 @@ fun Context.sendEmailSMTP(recipient: String, subject: String, body: String) {
                 put("mail.smtp.port", "587")
             }
 
-            val session = Session.getInstance(props,
+            val session = Session.getInstance(
+                props,
                 object : javax.mail.Authenticator() {
                     override fun getPasswordAuthentication(): PasswordAuthentication {
                         return PasswordAuthentication(username, password)

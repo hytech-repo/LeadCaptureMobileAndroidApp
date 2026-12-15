@@ -2,6 +2,8 @@ package com.eva.lead.capture.data.remote
 
 import com.eva.lead.capture.constants.NetworkConfig
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.EvaAppointmentsData
 import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
@@ -35,6 +37,13 @@ interface ApiInterface {
         @Query("last_sync_timestamp") dateTime: String? = null
     ): ApiResponse<EvaLeadsData>
 
+    @POST(NetworkConfig.API_APPOINTMENTS)
+    suspend fun fetchAllAppointment(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("last_sync_timestamp") dateTime: String? = null
+    ): ApiResponse<EvaAppointmentsData>
+
     @POST(NetworkConfig.API_GET_LEAD_LIST)
     suspend fun addLead(): ApiResponse<Any>
 
@@ -46,5 +55,11 @@ interface ApiInterface {
 
     @POST(NetworkConfig.API_LEAD_APPOINTMENT)
     suspend fun leadAppointment(@Path("leadId") route: String): ApiResponse<Any>
+
+    @GET(NetworkConfig.API_S3_CREDENTIALS)
+    suspend fun getS3Credentials(): ApiResponse<CredS3Response>
+
+    @POST(NetworkConfig.API_LOGOUT)
+    suspend fun attendeeLogout(): ApiResponse<Any>
 
 }

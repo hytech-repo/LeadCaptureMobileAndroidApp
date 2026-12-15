@@ -1,6 +1,8 @@
 package com.eva.lead.capture.domain.repository
 
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.EvaAppointmentsData
 import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
@@ -23,9 +25,15 @@ interface AuthRepository {
 
     suspend fun getLeadList(page: Int, limit: Int, timestamp: String? = null): ResultWrapper<EvaLeadsData>
 
+    suspend fun fetchAllAppointment(page: Int, limit: Int, timestamp: String? = null): ResultWrapper<EvaAppointmentsData>
+
     suspend fun addLead(): ResultWrapper<Any>
 
     suspend fun fetchLeadAppointment(id: String): ResultWrapper<Any>
 
     suspend fun checkActiveSession(): ResultWrapper<Any>
+
+    suspend fun getS3Credentials(): ResultWrapper<CredS3Response>
+
+    suspend fun attendeeLogout(): ResultWrapper<Any>
 }

@@ -3,6 +3,8 @@ package com.eva.lead.capture.ui.fragments.home
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
+import com.eva.lead.capture.domain.model.CredS3Request
+import com.eva.lead.capture.domain.model.CredS3Response
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LeadFormField
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
@@ -20,6 +22,9 @@ class EvaHomeViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
     private val _session = SingleLiveEvent<Any>()
     val session: LiveData<Any> = _session
+
+    private val _s3Cred = SingleLiveEvent<CredS3Response>()
+    val s3Cred: LiveData<CredS3Response> = _s3Cred
 
     fun initRepo(auth: AuthRepository) {
         this.authRepo = auth
@@ -51,6 +56,12 @@ class EvaHomeViewModel(mcontext: Context) : BaseViewModel(mcontext) {
         viewModelScope.launch {
             val leadForm = EvaLeadForm(leadForm = response)
             repositoryDb.insertLeadForm(leadForm)
+        }
+    }
+
+    fun fetchS3Credentials() {
+        launchApi("", call = { authRepo.getS3Credentials() }) {
+            _s3Cred.value = it
         }
     }
 }

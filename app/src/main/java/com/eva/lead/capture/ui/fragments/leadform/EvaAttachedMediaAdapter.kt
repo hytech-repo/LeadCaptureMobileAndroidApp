@@ -11,19 +11,19 @@ import java.io.File
 
 class EvaAttachedMediaAdapter(val mContext: Context) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    private var mList: List<String>? = null
-    internal var onItemClickListener: (path: String, action: String, position: Int) -> Unit = { path, action, position -> }
+    private var mList: List<String?> = listOf(null, null)
+    internal var onItemClickListener: (path: String, action: String, position: Int) -> Unit = { _, _, _ -> }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): RecyclerView.ViewHolder {
-        if (viewType == 1) {
+        return if (viewType == VIEW_TYPE_PLACEHOLDER) {
             val binding = ItemAddPhotoBinding.inflate(LayoutInflater.from(mContext), parent, false)
-            return EvaAddMediaVH(binding)
+            EvaAddMediaVH(binding)
         } else {
             val binding = ItemMediaBinding.inflate(LayoutInflater.from(mContext), parent, false)
-            return EvaMediaVH(binding)
+            EvaMediaVH(binding)
         }
     }
 
@@ -34,32 +34,32 @@ class EvaAttachedMediaAdapter(val mContext: Context) :
         if (holder is EvaMediaVH) {
             holder.bind(position)
         } else if (holder is EvaAddMediaVH) {
-            holder.bind()
+            holder.bind(position)
         }
     }
 
-    fun setList(mediaList: List<String>?) {
-        this.mList = mediaList
+    fun setList(mediaList: List<String?>?) {
+        val slots = MutableList<String?>(MAX_SLOTS) { null }
+        mediaList?.take(MAX_SLOTS)?.forEachIndexed { index, path ->
+            slots[index] = path
+        }
+        this.mList = slots
         notifyDataSetChanged()
     }
 
-    override fun getItemCount(): Int = (mList?.size ?: 0) + 1
+    override fun getItemCount(): Int = MAX_SLOTS
 
     override fun getItemViewType(position: Int): Int {
-        if (mList.isNullOrEmpty()) {
-            return 1
+        return if (mList.getOrNull(position).isNullOrEmpty()) {
+            VIEW_TYPE_PLACEHOLDER
         } else {
-            if (mList!!.size == position) {
-                return 1
-            } else {
-                return 0
-            }
+            VIEW_TYPE_MEDIA
         }
     }
 
     inner class EvaMediaVH(val binding: ItemMediaBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(position: Int) {
-            val path = mList!![position]
+            val path = mList[position].orEmpty()
             val file = File(path)
             Glide.with(mContext).load(file).into(binding.ivEventLogo)
             binding.ivCross.setOnClickListener {
@@ -72,10 +72,16 @@ class EvaAttachedMediaAdapter(val mContext: Context) :
     }
 
     inner class EvaAddMediaVH(val binding: ItemAddPhotoBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bind() {
+        fun bind(position: Int) {
             binding.root.setOnClickListener {
-                onItemClickListener.invoke("", "add", 0)
+                onItemClickListener.invoke("", "add", position)
             }
         }
+    }
+
+    companion object {
+        private const val VIEW_TYPE_MEDIA = 0
+        private const val VIEW_TYPE_PLACEHOLDER = 1
+        private const val MAX_SLOTS = 2
     }
 }

@@ -2,7 +2,7 @@ package com.eva.lead.capture.ui.fragments.bookappointment
 
 import android.content.Context
 import androidx.lifecycle.viewModelScope
-import com.eva.lead.capture.domain.model.entity.Appointment
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.ui.base.BaseViewModel
 import kotlinx.coroutines.flow.Flow
@@ -21,14 +21,14 @@ class EvaBookAppointmentViewModel(val mcontext: Context) : BaseViewModel(mcontex
         }
     }
 
-    fun saveAppointment(appointment: Appointment, callback: (() -> Unit)? = null) {
+    fun saveAppointment(appointment: EvaLeadAppointment, callback: (() -> Unit)? = null) {
         viewModelScope.launch {
             repositoryDb.insertAppointment(appointment)
             callback?.invoke()
         }
     }
 
-    fun updateAppointment(appointment: Appointment, callback: (() -> Unit)? = null) {
+    fun updateAppointment(appointment: EvaLeadAppointment, callback: (() -> Unit)? = null) {
         viewModelScope.launch {
             repositoryDb.updateAppointment(appointment)
             callback?.invoke()

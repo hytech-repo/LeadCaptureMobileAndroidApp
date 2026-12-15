@@ -139,6 +139,7 @@ dependencies {
     implementation libs.mlkit.barcode
     implementation libs.mlkit.text.recog
     implementation libs.android.mpandroidchart
+    implementation libs.amazon.sdk.s3
 
     implementation libs.androidx.room
     implementation libs.androidx.room.ktx
