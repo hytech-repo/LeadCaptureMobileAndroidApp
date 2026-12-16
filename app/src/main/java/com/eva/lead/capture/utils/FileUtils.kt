@@ -13,6 +13,45 @@ import java.util.zip.ZipOutputStream
 class FileUtils {
     companion object {
 
+        private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic")
+        private val AUDIO_EXTENSIONS = setOf("m4a", "mp3", "aac", "wav", "ogg", "3gp")
+
+        fun getLeadFolder(context: Context, leadLocalId: String): File {
+            val leadsRoot = context.getExternalFolderPath("leads")
+            val leadFolder = File(leadsRoot, leadLocalId)
+            if (!leadFolder.exists()) {
+                leadFolder.mkdirs()
+            }
+            return leadFolder
+        }
+
+        fun moveFileToLeadFolder(context: Context, sourceFile: File, leadLocalId: String): File {
+            if (!sourceFile.exists() || leadLocalId.isBlank()) return sourceFile
+            val destFolder = getLeadFolder(context, leadLocalId)
+            if (sourceFile.parentFile?.absolutePath == destFolder.absolutePath) return sourceFile
+
+            val destFile = File(destFolder, sourceFile.name)
+            return try {
+                if (sourceFile.renameTo(destFile)) {
+                    destFile
+                } else {
+                    sourceFile.copyTo(destFile, overwrite = true)
+                    sourceFile.delete()
+                    destFile
+                }
+            } catch (_: Exception) {
+                sourceFile
+            }
+        }
+
+        fun isImageFile(fileName: String): Boolean {
+            return fileName.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS
+        }
+
+        fun isAudioFile(fileName: String): Boolean {
+            return fileName.substringAfterLast('.', "").lowercase() in AUDIO_EXTENSIONS
+        }
+
         fun createZipFileOfLeads(
             context: Context,
             leadList: List<EvaLeadData>?,

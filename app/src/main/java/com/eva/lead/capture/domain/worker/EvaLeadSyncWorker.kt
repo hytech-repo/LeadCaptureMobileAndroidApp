@@ -10,13 +10,15 @@ import com.eva.lead.capture.data.local.PrefManagerImpl
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.domain.mapper.toLeadEntity
 import com.eva.lead.capture.domain.model.EvaLeadsDetail
+import com.eva.lead.capture.domain.model.LeadRecording
+import com.eva.lead.capture.domain.model.entity.LeadAudioRecording
 import com.eva.lead.capture.domain.repository.PrefManager
 import com.eva.lead.capture.utils.AppLogger
 import com.eva.lead.capture.utils.EvaFileDownloader
+import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ResultWrapper
-import com.eva.lead.capture.utils.getExternalFolderPath
+import com.eva.lead.capture.utils.toTimestamp
 import java.io.File
-import kotlin.to
 
 class EvaLeadSyncWorker(
     private val mContext: Context,
@@ -63,13 +65,6 @@ class EvaLeadSyncWorker(
 
                 }
             }
-
-//            if (result is ResultWrapper.Success) {
-//                val data = result.data
-//                val pagination =
-//            } else if (result is ResultWrapper.Error) {
-//
-//            }
         }
         return Result.success(workDataOf("result" to "completed"))
     }
@@ -79,21 +74,59 @@ class EvaLeadSyncWorker(
         appDatabase.appDao().insertLeads(leadEntities)
     }
 
-    private fun saveLeadMediaFiles(leads: List<EvaLeadsDetail>) {
-        val leadsFolder = mContext.getExternalFolderPath("leads")
-        for ((_, uniqueId, _, _, _, _, _, _, _, _, _, recordings) in leads) {
-            if (!leadsFolder.exists()) {
-                leadsFolder.mkdirs()
-            }
-            if (!recordings.isNullOrEmpty()) {
-                val leadIdFolder = File(leadsFolder, uniqueId)
-                for ((fileUrl) in recordings) {
-                    if (!fileUrl.isNullOrEmpty()) {
-                        val fileName = fileUrl.substring(fileUrl.lastIndexOf("/"))
-                        fileDownloader.downloadFile(fileUrl, leadIdFolder, fileName)
-                    }
-                }
+    private suspend fun saveLeadMediaFiles(leads: List<EvaLeadsDetail>) {
+        leads.forEach { lead ->
+            val uniqueId = lead.uniqueId?.takeIf { it.isNotBlank() } ?: return@forEach
+            val recordings = lead.recordings ?: return@forEach
+            val leadFolder = FileUtils.getLeadFolder(mContext, uniqueId)
+
+            recordings.forEach { recording ->
+                downloadLeadRecording(lead, leadFolder, recording)
             }
         }
+    }
+
+    private suspend fun downloadLeadRecording(
+        lead: EvaLeadsDetail,
+        leadFolder: File,
+        recording: LeadRecording,
+    ) {
+        val fileUrl = recording.url?.takeIf { it.isNotBlank() } ?: return
+        val fileName = fileUrl.substringAfterLast("/")
+        val downloadedFile = fileDownloader.downloadFileSync(fileUrl, leadFolder, fileName) ?: return
+
+        val isAudio = recording.mediaType?.startsWith("audio", ignoreCase = true) == true ||
+            FileUtils.isAudioFile(fileName)
+        if (isAudio) {
+            saveAudioRecordingToDb(lead, recording, downloadedFile)
+        }
+    }
+
+    private suspend fun saveAudioRecordingToDb(
+        lead: EvaLeadsDetail,
+        recording: LeadRecording,
+        file: File,
+    ) {
+        val dao = appDatabase.appDao()
+        if (dao.isRecordingExists(file.absolutePath) > 0) return
+
+        val displayName = recording.originalName
+            ?.substringBeforeLast(".")
+            ?.takeIf { it.isNotBlank() }
+            ?: file.nameWithoutExtension
+        val recordingDate = lead.capturedAt?.toTimestamp()?.takeIf { it > 0L }
+            ?: System.currentTimeMillis()
+
+        dao.insertMediaFile(
+            LeadAudioRecording(
+                recordingName = displayName,
+                fileName = file.name,
+                filePath = file.absolutePath,
+                type = "lead",
+                recordingDate = recordingDate,
+                duration = (recording.duration ?: 0).toLong(),
+                isSync = 1,
+            )
+        )
     }
 }

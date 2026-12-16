@@ -3,9 +3,11 @@ package com.eva.lead.capture.domain.mapper
 import com.eva.lead.capture.domain.model.EvaAppointmentDetail
 import com.eva.lead.capture.domain.model.EvaLeadsDetail
 import com.eva.lead.capture.domain.model.LeadAnswer
+import com.eva.lead.capture.domain.model.LeadRecording
 import com.eva.lead.capture.domain.model.SavedQuestionAnswer
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.toTimestamp
 import com.google.gson.Gson
 import com.google.gson.JsonElement
@@ -17,19 +19,7 @@ import java.util.UUID
 private val mapperGson = Gson()
 
 fun EvaLeadsDetail.toLeadEntity(): EvaLeadData {
-    val fieldMap = linkedMapOf<String, String>().apply {
-        firstName?.takeIf { it.isNotEmpty() }?.let { put("first_name", it) }
-        lastName?.takeIf { it.isNotEmpty() }?.let { put("last_name", it) }
-        email?.takeIf { it.isNotEmpty() }?.let { put("email", it) }
-        phone?.takeIf { it.isNotEmpty() }?.let { put("phone_number", it) }
-        companyName?.takeIf { it.isNotEmpty() }?.let { put("company_name", it) }
-        jobTitle?.takeIf { it.isNotEmpty() }?.let { put("job_title", it) }
-    }
-
-    val fieldDetailJson = if (fieldMap.isNotEmpty()) mapperGson.toJson(fieldMap) else null
-    val quickNoteJson = quickNotes?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) }
-    val savedAnswers = answers?.mapNotNull { it.toSavedQuestionAnswer() }
-    val answerJson = savedAnswers?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) }
+    val (audioFileName, imageFileNames) = recordings.extractMediaNames()
 
     return EvaLeadData(
         leadId = id,
@@ -46,13 +36,51 @@ fun EvaLeadsDetail.toLeadEntity(): EvaLeadData {
         notes = notes,
         captureAt = capturedAt,
         timestamp = capturedAt?.toTimestamp(),
+        audioFilePath = audioFileName,
+        imageFileNames = imageFileNames,
         capturedBy = capturedBy?.name,
         createdAt = capturedAt,
         updatedAt = updatedAt,
-        fieldDetail = fieldDetailJson,
-        quickNoteJson = quickNoteJson,
-        answerJson = answerJson,
+        fieldDetail = buildFieldDetailJson(),
+        quickNoteJson = quickNotes?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) },
+        answerJson = buildAnswerJson(),
     )
+}
+
+private fun EvaLeadsDetail.buildFieldDetailJson(): String? {
+    val fieldMap = linkedMapOf<String, String>().apply {
+        firstName?.takeIf { it.isNotEmpty() }?.let { put("first_name", it) }
+        lastName?.takeIf { it.isNotEmpty() }?.let { put("last_name", it) }
+        email?.takeIf { it.isNotEmpty() }?.let { put("email", it) }
+        phone?.takeIf { it.isNotEmpty() }?.let { put("phone_number", it) }
+        companyName?.takeIf { it.isNotEmpty() }?.let { put("company_name", it) }
+        jobTitle?.takeIf { it.isNotEmpty() }?.let { put("job_title", it) }
+    }
+    return if (fieldMap.isNotEmpty()) mapperGson.toJson(fieldMap) else null
+}
+
+private fun EvaLeadsDetail.buildAnswerJson(): String? {
+    val savedAnswers = answers?.mapNotNull { it.toSavedQuestionAnswer() }
+    return savedAnswers?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) }
+}
+
+private fun List<LeadRecording>?.extractMediaNames(): Pair<String?, String?> {
+    val mediaEntries = orEmpty().mapNotNull { rec ->
+        val fileName = rec.url?.substringAfterLast("/")?.takeIf { it.isNotBlank() }
+            ?: return@mapNotNull null
+        rec.mediaType to fileName
+    }
+    val audioName = mediaEntries.firstOrNull { (mediaType, name) ->
+        mediaType?.startsWith("audio", ignoreCase = true) == true || FileUtils.isAudioFile(name)
+    }?.second
+    val imageNames = mediaEntries
+        .filter { (mediaType, name) ->
+            mediaType?.startsWith("image", ignoreCase = true) == true || FileUtils.isImageFile(name)
+        }
+        .map { it.second }
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(",")
+    return audioName to imageNames
 }
 
 private fun LeadAnswer.toSavedQuestionAnswer(): SavedQuestionAnswer? {

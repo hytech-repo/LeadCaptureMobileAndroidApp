@@ -20,6 +20,7 @@ import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.FragmentEvaRecordingDetailBinding
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.ui.base.BaseFragment
+import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.showToast
@@ -34,6 +35,7 @@ class EvaRecordingDetailFragment :
     private lateinit var mContext: Context
     private lateinit var recordingName: String
     private lateinit var recordingType: String
+    private var recordingPath: String = ""
     private var mediaPlayer: MediaPlayer? = null
     private var isPlayingAudio = false
     private var audioFile: File? = null
@@ -67,6 +69,7 @@ class EvaRecordingDetailFragment :
         if (arguments != null) {
             recordingName = arguments!!.getString("recording_name", "")
             recordingType = arguments!!.getString("recording_type", "")
+            recordingPath = arguments!!.getString("recording_path", "")
         }
     }
 
@@ -86,7 +89,14 @@ class EvaRecordingDetailFragment :
     }
 
     private fun onItemSelected(data: EvaLeadData) {
-        data.audioFilePath = recordingName
+        val currentFile = audioFile
+        if (currentFile != null && currentFile.exists() && data.leadLocalId.isNotBlank()) {
+            val movedFile = FileUtils.moveFileToLeadFolder(mContext, currentFile, data.leadLocalId)
+            audioFile = movedFile
+            data.audioFilePath = movedFile.name
+        } else {
+            data.audioFilePath = recordingName
+        }
         viewModel.updateLeadData(data)
     }
 
@@ -101,11 +111,15 @@ class EvaRecordingDetailFragment :
     }
 
     private fun prepareMediaPlayer() {
+        val file = audioFile
+        if (file == null || !file.exists()) {
+            mContext.showToast("Audio file not found", ToastType.ERROR)
+            return
+        }
         mediaPlayer = MediaPlayer().apply {
-            setDataSource(audioFile?.absolutePath)  // Set the audio file path
-            prepare()  // Prepare the media player
+            setDataSource(file.absolutePath)
+            prepare()
             setOnCompletionListener {
-                // Audio has finished playing, reset the UI
                 isPlayingAudio = false
                 updatePlayPauseButton()
             }
@@ -167,8 +181,13 @@ class EvaRecordingDetailFragment :
         binding.incToolbar.tvTitle.text = "Recordings"
         binding.incToolbar.llcbtn.visibility = View.GONE
 
-        val audioDir = mContext.getExternalFolderPath("recording")
-        audioFile = File(audioDir, recordingName)
+        val pathFile = if (recordingPath.isNotEmpty()) File(recordingPath) else null
+        audioFile = if (pathFile != null && pathFile.exists()) {
+            pathFile
+        } else {
+            val audioDir = mContext.getExternalFolderPath("recording")
+            File(audioDir, recordingName)
+        }
         if (recordingType == "lead") {
             binding.tvLeadRecord.visibility = View.GONE
             binding.tilLeadDropDown.visibility = View.GONE

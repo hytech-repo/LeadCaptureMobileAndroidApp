@@ -28,6 +28,7 @@ import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
 import com.eva.lead.capture.ui.dialog.EvaLeadAudioSelectionDialog
+import com.eva.lead.capture.utils.FileUtils
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.io.File
@@ -316,10 +317,17 @@ class EvaAddLeadFragment :
     }
 
     fun saveRecordingWithLeadDetail(leadName: EvaLeadData?, audioFile: File) {
-        recordService?.saveRecordingIntoDb(audioFile, "lead")
-        if (leadName != null) {
-            leadName.audioFilePath = audioFile.name
+        if (leadName != null && leadName.leadLocalId.isNotBlank()) {
+            val movedAudio = FileUtils.moveFileToLeadFolder(mContext, audioFile, leadName.leadLocalId)
+            recordService?.saveRecordingIntoDb(movedAudio, "lead")
+            leadName.audioFilePath = movedAudio.name
             viewModel.updateLeadData(leadName)
+        } else {
+            recordService?.saveRecordingIntoDb(audioFile, "lead")
+            if (leadName != null) {
+                leadName.audioFilePath = audioFile.name
+                viewModel.updateLeadData(leadName)
+            }
         }
     }
 

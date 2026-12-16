@@ -19,18 +19,17 @@ import javax.net.ssl.X509TrustManager
 
 class EvaFileDownloader(
     private val context: Context,
-    private val maxParallelDownloads: Int = 3 // Limit parallel downloads (useful for future bulk downloads)
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     private val client = unsafeOkHttpClient()
 
+    // Async: runs download on background thread and delivers result on Main thread
     fun downloadFile(
         fileUrl: String,
         folderName: String,
         fileName: String,
         onError: ((Throwable) -> Unit)? = null,
-        onComplete: ((File) -> Unit)? = null
+        onComplete: ((File) -> Unit)? = null,
     ) {
         val folder = context.getExternalFolderPath(folderName)
         downloadFile(fileUrl, folder, fileName, onError, onComplete)
@@ -41,37 +40,12 @@ class EvaFileDownloader(
         folder: File,
         fileName: String,
         onError: ((Throwable) -> Unit)? = null,
-        onComplete: ((File) -> Unit)? = null
+        onComplete: ((File) -> Unit)? = null,
     ) {
         scope.launch {
             try {
-                if (!folder.exists()) folder.mkdirs()
-
-                val file = File(folder, fileName)
-                if (file.exists()) {
-                    withContext(Dispatchers.Main) { onComplete?.invoke(file) }
-                    return@launch
-                }
-
-                val request = Request.Builder()
-                    .url(fileUrl)
-                    .get()
-                    .build()
-
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw Exception("HTTP ${response.code}")
-                    }
-
-                    response.body?.byteStream()?.use { input ->
-                        FileOutputStream(file).use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                }
-
+                val file = performDownload(fileUrl, folder, fileName)
                 withContext(Dispatchers.Main) { onComplete?.invoke(file) }
-
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) { onError?.invoke(e) }
@@ -79,30 +53,73 @@ class EvaFileDownloader(
         }
     }
 
-    private fun unsafeOkHttpClient(): OkHttpClient {
-        val trustAllCerts = arrayOf<TrustManager>(
-            object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+    // Sync (suspend): runs network/file I/O on IO dispatcher and returns on caller's context
+    suspend fun downloadFileSync(
+        fileUrl: String,
+        folderName: String,
+        fileName: String,
+    ): File? {
+        val folder = context.getExternalFolderPath(folderName)
+        return downloadFileSync(fileUrl, folder, fileName)
+    }
+
+    suspend fun downloadFileSync(
+        fileUrl: String,
+        folder: File,
+        fileName: String,
+    ): File? = withContext(Dispatchers.IO) {
+        try {
+            performDownload(fileUrl, folder, fileName)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun performDownload(fileUrl: String, folder: File, fileName: String): File {
+        if (!folder.exists()) folder.mkdirs()
+
+        val targetFile = File(folder, fileName)
+        if (targetFile.exists()) return targetFile
+
+        val request = Request.Builder().url(fileUrl).get().build()
+        saveResponseToFile(request, targetFile)
+        return targetFile
+    }
+
+    private fun saveResponseToFile(request: Request, targetFile: File) {
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IllegalStateException("HTTP ${response.code}")
             }
-        )
+            response.body?.byteStream()?.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+        }
+    }
 
-        val sslContext = SSLContext.getInstance("SSL")
-        sslContext.init(null, trustAllCerts, SecureRandom())
-
+    private fun unsafeOkHttpClient(): OkHttpClient {
+        val trustManager = buildTrustAllManager()
+        val sslContext = SSLContext.getInstance("SSL").apply {
+            init(null, arrayOf<TrustManager>(trustManager), SecureRandom())
+        }
         return OkHttpClient.Builder()
-            .sslSocketFactory(
-                sslContext.socketFactory,
-                trustAllCerts[0] as X509TrustManager
-            )
+            .sslSocketFactory(sslContext.socketFactory, trustManager)
             .hostnameVerifier { _, _ -> true }
             .build()
     }
 
-    // Cancel the current download task
+    private fun buildTrustAllManager(): X509TrustManager {
+        return object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+    }
+
     fun cancel() {
         scope.cancel()
     }
-
 }

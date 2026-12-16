@@ -109,6 +109,9 @@ interface AppDao {
     @Insert
     suspend fun insertMediaFile(media: LeadAudioRecording): Long
 
+    @Query("SELECT COUNT(*) FROM audio_recording WHERE filePath = :filePath")
+    suspend fun isRecordingExists(filePath: String): Int
+
     @Query("SELECT * FROM audio_recording ORDER BY id DESC")
     fun getAllRecording(): Flow<List<LeadAudioRecording>>
 

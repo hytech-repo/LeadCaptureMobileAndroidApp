@@ -24,6 +24,7 @@ import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.services.EvaRecordAudioService
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
+import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.showToast
 import kotlinx.coroutines.flow.firstOrNull
@@ -336,16 +337,13 @@ class EvaBookAppointmentFragment :
 
         if (appoinmentMode == "from_lead") {
             val audioFile = recordService?.stopRecording()
-            val audioFileName = if (leadDetail == null) {
-                audioFile?.name
-            } else {
-                leadDetail!!.audioFilePath
+            val lead = leadDetail
+            if (audioFile != null && lead != null) {
+                val movedAudio = FileUtils.moveFileToLeadFolder(mContext, audioFile, lead.leadLocalId)
+                lead.audioFilePath = movedAudio.name
+                recordService?.saveRecordingIntoDb(movedAudio, "lead")
             }
-            leadDetail?.audioFilePath = audioFileName
-            audioFile?.let {
-                recordService?.saveRecordingIntoDb(it, "lead")
-            }
-            leadDetail?.let {
+            lead?.let {
                 viewModel.saveLeadData(it)
             }
         }

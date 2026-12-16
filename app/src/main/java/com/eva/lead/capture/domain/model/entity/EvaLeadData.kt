@@ -56,12 +56,12 @@ data class EvaLeadData(
     var quickNoteJson: String? = null,
     @ColumnInfo("answer_json")
     var answerJson: String? = null,
+    @ColumnInfo("images")
+    var imageFileNames: String? = null,
 
 
 //    @ColumnInfo("additional_info")
 //    var additionalInfo: String? = null,
-//    @ColumnInfo("images")
-//    var imageFileNames: String? = null,
 //    @ColumnInfo("quicknote")
 //    var quickNote: String? = null,
 //    @ColumnInfo("questionAnswer")

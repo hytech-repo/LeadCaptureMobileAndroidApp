@@ -82,6 +82,7 @@ class EvaRecordingListFragment :
             val bundle = Bundle()
             bundle.putString("recording_name", option.fileName.toString())
             bundle.putString("recording_type", option.type)
+            bundle.putString("recording_path", option.filePath ?: "")
             findNavController().navigate(R.id.action_evaRecordingListFragment_to_evaRecordingDetailFragment, bundle)
         }
     }
