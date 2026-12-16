@@ -23,7 +23,6 @@ import com.eva.lead.capture.databinding.FragmentEvaHomeBinding
 import com.eva.lead.capture.domain.model.CredS3Response
 import com.eva.lead.capture.domain.model.LeadDayCount
 import com.eva.lead.capture.domain.model.LeadTagCount
-import com.eva.lead.capture.domain.model.S3ConfigModel
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.worker.EvaLeadAppointmentSyncWorker
 import com.eva.lead.capture.domain.worker.EvaLeadSyncWorker
@@ -44,7 +43,6 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -54,7 +52,6 @@ class EvaHomeFragment :
     BaseFragment<FragmentEvaHomeBinding, EvaHomeViewModel>(EvaHomeViewModel::class.java) {
     private lateinit var mContext: Context
     private var licenseCode: String? = null
-    private var s3ConfigModel: S3ConfigModel? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -173,18 +170,9 @@ class EvaHomeFragment :
     }
 
     private fun decodeResponse(response: CredS3Response?) {
-        response?.let {
-            val data = it.data
-            if (data.isNotEmpty()) {
-                val token = prefManager.get(AppConstants.USER_TOKEN, "")
-                val s3Manager = S3Manager.getInstance(mContext.applicationContext)
-                val s3Data = s3Manager.decryptS3Data(data, token)
-                s3ConfigModel = Gson().fromJson(s3Data, S3ConfigModel::class.java)
-                if (s3ConfigModel != null) {
-                    s3Manager.configure(s3ConfigModel!!, it.paths)
-                }
-            }
-        }
+        response ?: return
+        val token = prefManager.get(AppConstants.USER_TOKEN, "")
+        S3Manager.getInstance(mContext.applicationContext).configureFromResponse(response, token)
     }
 
     private fun startWorker() {

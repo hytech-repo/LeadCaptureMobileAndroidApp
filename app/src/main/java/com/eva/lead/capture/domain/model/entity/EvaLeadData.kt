@@ -10,7 +10,14 @@ import com.eva.lead.capture.domain.model.SavedQuestionAnswer
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
-@Entity(tableName = "lead_data", primaryKeys = ["lead_localId"], indices = [Index(value = ["lead_localId"], unique = true)])
+@Entity(
+    tableName = "lead_data",
+    primaryKeys = ["lead_localId"],
+    indices = [
+        Index(value = ["lead_localId"], unique = true),
+        Index(value = ["lead_unique_id"], unique = true)
+    ]
+)
 data class EvaLeadData(
 //    @PrimaryKey(autoGenerate = false)
     var id: Int? = null,
@@ -19,7 +26,7 @@ data class EvaLeadData(
     @ColumnInfo("lead_localId")
     var leadLocalId: String = "",
     @ColumnInfo("lead_unique_id")
-    var leadUniqueId: String = "",
+    var leadUniqueId: String? = null,
     @ColumnInfo("tag")
     val tag: String? = null,
     @ColumnInfo("first_name")

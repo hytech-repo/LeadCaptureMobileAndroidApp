@@ -54,6 +54,8 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
 
     override fun getLeadSummaries(): Flow<List<LeadSummary>> = dao.getLeadSummaries()
 
+    override fun getUnsyncedLeads(): Flow<List<EvaLeadData>> = dao.getUnsyncedLeads()
+
     override suspend fun insertAppointment(appointment: EvaLeadAppointment): Long = dao.insertAppointment(appointment)
 
     override suspend fun updateAppointment(appointment: EvaLeadAppointment): Int = dao.updateAppoinment(appointment)

@@ -1,24 +1,18 @@
 package com.eva.lead.capture.ui
 
 import android.app.Application
-import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
-import com.eva.lead.capture.data.local.AppDatabase
-import com.eva.lead.capture.data.repository.AppDbRepositoryImpl
-import com.eva.lead.capture.domain.model.entity.QuestionInfo
-import com.eva.lead.capture.domain.model.entity.QuickNote
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import org.json.JSONArray
+import com.eva.lead.capture.data.local.PrefManagerImpl
+import com.eva.lead.capture.data.remote.RetrofitClient
 
 class EvaLeadCaptureApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-
-//        this.insertSomePredefinedDataIntoDb()
-
+        val prefManager = PrefManagerImpl(this)
+        RetrofitClient.setAuthTokenProvider {
+            prefManager.get(AppConstants.USER_TOKEN, "")
+        }
     }
 
 //    private fun insertSomePredefinedDataIntoDb() {

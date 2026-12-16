@@ -44,6 +44,6 @@ data class S3ConfigModel(
     val region: String,
     @SerializedName("bucket")
     val bucket: String,
-    @SerializedName("CDN_CloudFrontUrl")
+    @SerializedName("cdn_url")
     val cloudFrontUrl: String,
 )

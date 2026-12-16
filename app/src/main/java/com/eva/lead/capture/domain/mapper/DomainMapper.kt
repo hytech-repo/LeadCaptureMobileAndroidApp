@@ -21,7 +21,7 @@ fun EvaLeadsDetail.toLeadEntity(): EvaLeadData {
 
     return EvaLeadData(
         leadId = id,
-        leadUniqueId = uniqueId ?: "",
+        leadUniqueId = uniqueId?.takeIf { it.isNotBlank() },
         leadLocalId = uniqueId ?: "",
         firstName = firstName,
         lastName = lastName,

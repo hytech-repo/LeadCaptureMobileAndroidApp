@@ -92,6 +92,9 @@ interface AppDao {
     @Query("SELECT * FROM lead_data WHERE lead_localId = :leadLocalId LIMIT 1")
     fun getLeadByLocalId(leadLocalId: String): Flow<EvaLeadData?>
 
+    @Query("SELECT * FROM lead_data WHERE is_sync = 0 ORDER BY timestamp ASC")
+    fun getUnsyncedLeads(): Flow<List<EvaLeadData>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAppointment(appointment: EvaLeadAppointment): Long
 
@@ -142,6 +145,9 @@ interface AppDao {
 
     @Query("SELECT COUNT(*) FROM audio_recording WHERE filePath = :filePath")
     suspend fun isRecordingExists(filePath: String): Int
+
+    @Query("SELECT * FROM audio_recording WHERE filePath = :filePath LIMIT 1")
+    suspend fun getRecordingByFilePath(filePath: String): LeadAudioRecording?
 
     @Query("SELECT * FROM audio_recording ORDER BY id DESC")
     fun getAllRecording(): Flow<List<LeadAudioRecording>>

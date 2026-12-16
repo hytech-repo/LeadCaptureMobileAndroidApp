@@ -950,7 +950,7 @@ class EvaLeadFormFragment :
         return EvaLeadData(
             leadId = leadDetail?.leadId,
             leadLocalId = leadLocalId,
-            leadUniqueId = leadDetail?.leadUniqueId ?: "",
+            leadUniqueId = leadDetail?.leadUniqueId?.takeIf { it.isNotBlank() },
             firstName = resolveSummaryByLabel(currentFieldValues, "first", defaultValue = leadDetail?.firstName),
             lastName = resolveSummaryByLabel(currentFieldValues, "last", defaultValue = leadDetail?.lastName),
             email = resolveSummaryByType(currentFieldValues, "email", defaultValue = leadDetail?.email),
