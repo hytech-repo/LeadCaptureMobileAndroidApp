@@ -194,36 +194,186 @@
             </RadioGroup>
 
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/llcLocation"
+                android:id="@+id/llcModeDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:orientation="vertical"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/rgMode">
 
-                <TextView
-                    android:id="@+id/tvLocation"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/sf_pro_regular"
-                    android:text="Location"
-                    android:textColor="@color/subheading_text_color"
-                    android:textSize="13dp" />
-
-                <EditText
-                    android:id="@+id/etLocation"
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/llcLocation"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_input_rounded"
-                    android:hint="Enter Location"
-                    android:padding="18dp"
-                    android:textColor="@color/heading_text_color"
-                    android:textColorHint="@color/light_grey"
-                    android:textSize="13sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvLocation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/sf_pro_regular"
+                        android:text="Location"
+                        android:textColor="@color/subheading_text_color"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/etLocation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_rounded"
+                        android:hint="Enter Location"
+                        android:padding="18dp"
+                        android:textColor="@color/heading_text_color"
+                        android:textColorHint="@color/light_grey"
+                        android:textSize="13sp" />
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/llcVirtualMeeting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <RadioGroup
+                        android:id="@+id/rgMeetingPlatform"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <RadioButton
+                            android:id="@+id/rbZoom"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_radio_selector"
+                            android:button="@android:color/transparent"
+                            android:checked="true"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_medium"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="Zoom"
+                            android:textColor="@drawable/checked_black_grey_selector"
+                            android:textSize="12sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbGoogleMeet"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1.2"
+                            android:background="@drawable/bg_radio_selector"
+                            android:button="@android:color/transparent"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_medium"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="Google Meet"
+                            android:textColor="@drawable/checked_black_grey_selector"
+                            android:textSize="12sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbTeams"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_radio_selector"
+                            android:button="@android:color/transparent"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_medium"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="Teams"
+                            android:textColor="@drawable/checked_black_grey_selector"
+                            android:textSize="12sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbOther"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_radio_selector"
+                            android:button="@android:color/transparent"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_medium"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:paddingHorizontal="6dp"
+                            android:text="Other"
+                            android:textColor="@drawable/checked_black_grey_selector"
+                            android:textSize="12sp" />
+
+                    </RadioGroup>
+
+                    <TextView
+                        android:id="@+id/tvMeetingLinkLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:fontFamily="@font/sf_pro_regular"
+                        android:text="Meeting Link"
+                        android:textColor="@color/subheading_text_color"
+                        android:textSize="13sp" />
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_rounded"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/etMeetingLink"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@android:color/transparent"
+                            android:fontFamily="@font/sf_pro_regular"
+                            android:hint="https://zoom.us/j/123456789"
+                            android:inputType="textUri"
+                            android:padding="16dp"
+                            android:singleLine="true"
+                            android:textColor="@color/heading_text_color"
+                            android:textColorHint="@color/light_grey"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvPasteMeetingLink"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/sf_pro_medium"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp"
+                            android:text="Paste"
+                            android:textColor="@color/primary_color"
+                            android:textSize="13sp" />
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <TextView
+                        android:id="@+id/tvCreateMeetingLink"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="@font/sf_pro_medium"
+                        android:paddingVertical="4dp"
+                        android:text="Create a Zoom meeting ↗"
+                        android:textColor="@color/primary_color"
+                        android:textSize="13sp" />
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -239,7 +389,7 @@
                 app:cardUseCompatPadding="true"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/llcLocation">
+                app:layout_constraintTop_toBottomOf="@id/llcModeDetails">
 
                 <!--        <androidx.appcompat.widget.LinearLayoutCompat-->
                 <!--            android:layout_width="match_parent"-->

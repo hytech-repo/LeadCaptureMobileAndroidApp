@@ -1,9 +1,12 @@
 package com.eva.lead.capture.ui.fragments.bookappointment
 
+import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -191,13 +194,16 @@ class EvaBookAppointmentFragment :
             binding.actvLeadDropDown.setText(reScheduleAppoinment?.userName)
             binding.etEmail.setText(reScheduleAppoinment?.userEmail)
             binding.etLocation.setText(reScheduleAppoinment?.location?: "")
+            binding.etMeetingLink.setText(reScheduleAppoinment?.meetingLink?: "")
             binding.etCompanyName.setText(reScheduleAppoinment?.companyName?: "")
             binding.etSubject.setText(reScheduleAppoinment?.subject?: "")
-            if (reScheduleAppoinment!!.appointmentMode == "virtual") {
-                binding.rbVirtual.isChecked = true
-            } else {
-                binding.rbInPerson.isChecked = true
-            }
+            restoreMeetingPlatform(reScheduleAppoinment?.meetingResource)
+            val isVirtual = reScheduleAppoinment?.appointmentMode == "virtual"
+            binding.rbVirtual.isChecked = isVirtual
+            binding.rbInPerson.isChecked = !isVirtual
+            updateModeVisibility(!isVirtual)
+        } else {
+            updateModeVisibility(binding.rbInPerson.isChecked)
         }
     }
 
@@ -291,9 +297,17 @@ class EvaBookAppointmentFragment :
     }
 
     private fun initListener() {
-        binding.rgMode.setOnCheckedChangeListener { btn, checkBtnId ->
-            binding.llcLocation.visibility =
-                if (checkBtnId == R.id.rbInPerson) View.VISIBLE else View.GONE
+        binding.rgMode.setOnCheckedChangeListener { _, checkBtnId ->
+            updateModeVisibility(checkBtnId == R.id.rbInPerson)
+        }
+        binding.rgMeetingPlatform.setOnCheckedChangeListener { _, _ ->
+            updateMeetingPlatformUI()
+        }
+        binding.tvPasteMeetingLink.setOnClickListener {
+            pasteMeetingLinkFromClipboard()
+        }
+        binding.tvCreateMeetingLink.setOnClickListener {
+            openMeetingCreationUrl()
         }
         binding.incToolbar.ivBack.setOnClickListener {
             findNavController().popBackStack()
@@ -305,7 +319,67 @@ class EvaBookAppointmentFragment :
         }
     }
 
+    private fun updateModeVisibility(isInPerson: Boolean) {
+        binding.llcLocation.visibility = if (isInPerson) View.VISIBLE else View.GONE
+        binding.llcVirtualMeeting.visibility = if (isInPerson) View.GONE else View.VISIBLE
+        if (!isInPerson) {
+            updateMeetingPlatformUI()
+        }
+    }
+
+    private fun selectedMeetingPlatformOption(): MeetingPlatformOption {
+        return when (binding.rgMeetingPlatform.checkedRadioButtonId) {
+            R.id.rbGoogleMeet -> MeetingPlatformOption.GOOGLE_MEET
+            R.id.rbTeams -> MeetingPlatformOption.TEAMS
+            R.id.rbOther -> MeetingPlatformOption.OTHER
+            else -> MeetingPlatformOption.ZOOM
+        }
+    }
+
+    private fun updateMeetingPlatformUI() {
+        val option = selectedMeetingPlatformOption()
+        binding.etMeetingLink.hint = option.hint
+        if (option.createActionLabel != null) {
+            binding.tvCreateMeetingLink.visibility = View.VISIBLE
+            binding.tvCreateMeetingLink.text = option.createActionLabel
+        } else {
+            binding.tvCreateMeetingLink.visibility = View.GONE
+        }
+    }
+
+    private fun restoreMeetingPlatform(resource: String?) {
+        val radioId = when {
+            resource.equals("Google Meet", ignoreCase = true) -> R.id.rbGoogleMeet
+            resource.equals("Teams", ignoreCase = true) -> R.id.rbTeams
+            resource.equals("Other", ignoreCase = true) -> R.id.rbOther
+            else -> R.id.rbZoom
+        }
+        binding.rgMeetingPlatform.check(radioId)
+    }
+
+    private fun pasteMeetingLinkFromClipboard() {
+        val clipboard = mContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val pastedText = clipboard?.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+        if (!pastedText.isNullOrEmpty()) {
+            binding.etMeetingLink.setText(pastedText)
+            binding.etMeetingLink.setSelection(pastedText.length)
+        } else {
+            mContext.showToast(R.string.eva_nothing_to_paste_msg, ToastType.INFO)
+        }
+    }
+
+    private fun openMeetingCreationUrl() {
+        mContext.showToast(R.string.eva_copy_create_meeting_msg, ToastType.INFO)
+        val url = selectedMeetingPlatformOption().createUrl ?: return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            mContext.showToast("No browser app found", ToastType.ERROR)
+        }
+    }
+
     private fun saveAppointmentIntoDb() {
+        val isInPerson = binding.rbInPerson.isChecked
         val appointment = EvaLeadAppointment()
         appointment.appointmentLocalId = reScheduleAppoinment?.appointmentLocalId?.takeIf { it.isNotBlank() }
             ?: UUID.randomUUID().toString()
@@ -315,11 +389,19 @@ class EvaBookAppointmentFragment :
         appointment.isSync = 0
         appointment.userName = selectedLeadUserName
         appointment.userEmail = binding.etEmail.text.toString()
-        appointment.appointmentMode = if (binding.rbInPerson.isChecked) "person" else "virtual"
+        appointment.appointmentMode = if (isInPerson) "person" else "virtual"
         appointment.subject = binding.etSubject.text.toString()
         appointment.appointmentDate = selectedDate?.fullDate
         appointment.appointmentTime = selectedTimeSlot
-        appointment.location = binding.etLocation.text.toString()
+        if (isInPerson) {
+            appointment.location = binding.etLocation.text.toString()
+            appointment.meetingResource = null
+            appointment.meetingLink = null
+        } else {
+            appointment.location = null
+            appointment.meetingResource = selectedMeetingPlatformOption().label
+            appointment.meetingLink = binding.etMeetingLink.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        }
         if (!leadDetail?.companyName.isNullOrEmpty()) {
             appointment.companyName = leadDetail?.companyName
         } else {
@@ -427,6 +509,38 @@ class EvaBookAppointmentFragment :
         timeSlotAdapter.setSlotList(slots)
         binding.rvTimeSlots.visibility = if (slots.isNotEmpty()) View.VISIBLE else View.GONE
         binding.tvNoSlots.visibility = if (slots.isNotEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private enum class MeetingPlatformOption(
+        val label: String,
+        val hint: String,
+        val createActionLabel: String?,
+        val createUrl: String?,
+    ) {
+        ZOOM(
+            label = "Zoom",
+            hint = "https://zoom.us/j/123456789",
+            createActionLabel = "Create a Zoom meeting ↗",
+            createUrl = "https://zoom.us/meeting/schedule",
+        ),
+        GOOGLE_MEET(
+            label = "Google Meet",
+            hint = "https://meet.google.com/xxx-xxxx-xxx",
+            createActionLabel = "Create a Google Meet ↗",
+            createUrl = "https://meet.google.com/new",
+        ),
+        TEAMS(
+            label = "Teams",
+            hint = "https://teams.microsoft.com/l/meetup-join/...",
+            createActionLabel = "Create a Teams meeting ↗",
+            createUrl = "https://teams.microsoft.com/",
+        ),
+        OTHER(
+            label = "Other",
+            hint = "Enter meeting link",
+            createActionLabel = null,
+            createUrl = null,
+        ),
     }
 
     companion object {

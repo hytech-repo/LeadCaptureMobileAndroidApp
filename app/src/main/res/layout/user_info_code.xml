@@ -24,6 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@color/primary_color"
+            android:fontFamily="@font/sf_pro_medium"
             android:gravity="center"
             android:textColor="@color/screen_bg_color"
             android:textSize="21sp"
@@ -59,20 +60,21 @@
             android:id="@+id/tvEmail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fontFamily="@font/sf_pro_regular"
             android:gravity="start"
             android:textColor="@color/subheading_text_color"
             android:textSize="12sp"
             tools:text="davidjohn@evareg.coms" />
 
         <TextView
-            android:id="@+id/tvDeviceName"
+            android:id="@+id/tvDeviceDetail"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:drawableEnd="@drawable/ic_circle_tick"
+            android:drawableEnd="@drawable/ic_check_2"
             android:drawablePadding="5dp"
-            android:drawableTint="@color/color_lime_green"
+            android:fontFamily="@font/sf_pro_regular"
             android:gravity="center_vertical"
-            android:text="Apply"
+            android:text="Samsung"
             android:textColor="@color/subheading_text_color"
             android:textSize="12sp"
             android:textStyle="normal" />
@@ -88,6 +90,7 @@
         android:text="Edit"
         android:textColor="@color/primary_color"
         android:textSize="14sp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/profileImageCard"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/profileImageCard" />

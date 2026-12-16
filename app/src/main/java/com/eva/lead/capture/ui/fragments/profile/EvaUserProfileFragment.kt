@@ -2,6 +2,7 @@ package com.eva.lead.capture.ui.fragments.profile
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,6 +21,7 @@ import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.activities.MainActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
+import com.eva.lead.capture.utils.DeviceInfoUtil
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.changeDrawableBgAndStroke
 import com.eva.lead.capture.utils.hasInternet
@@ -61,10 +63,12 @@ class EvaUserProfileFragment :
     }
 
     private fun setupToolbar() {
-        binding.incToolbar.tvTitle.text = "Profile"
-        binding.incToolbar.llcbtn.visibility = View.GONE
-        binding.incToolbar.ivBack.setOnClickListener {
-            findNavController().popBackStack()
+        binding.incToolbar.apply {
+            tvTitle.text = "Profile"
+            llcbtn.visibility = View.GONE
+            ivBack.setOnClickListener {
+                findNavController().popBackStack()
+            }
         }
     }
 
@@ -230,11 +234,12 @@ class EvaUserProfileFragment :
         exhibitorData = exhibitor
 
         binding.incUserInfo.apply {
-            val initials = exhibitor.userFirstName?.firstOrNull()?.uppercaseChar()?.toString() ?: ""
-            tvProfile.text = initials
+            val fLetter = exhibitor.userFirstName?.firstOrNull()?.uppercaseChar()?.toString()?: ""
+            val lLetter = exhibitor.userLastName?.firstOrNull()?.uppercaseChar()?.toString()?: ""
+            tvProfile.text = "$fLetter$lLetter"
             tvUserName.text = "${exhibitor.userFirstName.orEmpty()} ${exhibitor.userLastName.orEmpty()}"
             tvEmail.text = exhibitor.userEmail
-//            tvDeviceName.text = exhibitor.deviceName.orEmpty()
+            tvDeviceDetail.text = "${Build.MANUFACTURER} \u2022 License  \u2022 \u2022  ${exhibitor.licenseLast4}"
         }
     }
 

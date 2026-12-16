@@ -45,6 +45,7 @@ class EvaActivateLicenseViewModel(mcontext: Context) : BaseViewModel(mcontext) {
                 licenseId = license?.id,
                 licenseUniqueCode = license?.uniqueCode ?: "",
                 licenseCode = license?.uniqueCode,
+                licenseLast4 = license?.codeLast4,
                 licenseType = license?.type,
                 licenseStatus = license?.status,
                 validFrom = license?.validFrom,

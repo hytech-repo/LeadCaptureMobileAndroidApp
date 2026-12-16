@@ -69,6 +69,10 @@ object DeviceInfoUtil {
         }
     }
 
+    fun getDeviceBrand(): String {
+        return Build.BRAND
+    }
+
     private fun getDeviceInfo(mcontext: Context): DeviceInfo {
         return DeviceInfo(
             deviceId = getDeviceId(mcontext),

@@ -24,6 +24,8 @@ data class Exhibitor(
     val licenseId: Int? = null,
     @ColumnInfo("license_unique_code")
     var licenseUniqueCode: String = "",
+    @ColumnInfo("license_last4")
+    var licenseLast4: String? = null,
     @ColumnInfo("license_type")
     var licenseType: String? = null,
     @ColumnInfo("license_status")
