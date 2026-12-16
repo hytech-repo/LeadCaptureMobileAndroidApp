@@ -17,6 +17,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.FragmentEvaLeadListBinding
+import com.eva.lead.capture.domain.model.LeadSummary
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
@@ -29,7 +30,7 @@ class EvaLeadListFragment :
     BaseFragment<FragmentEvaLeadListBinding, EvaLeadListViewModel>(EvaLeadListViewModel::class.java) {
     private lateinit var mContext: Context
     private var tags: MutableList<String> = mutableListOf()
-    private var leadList: List<EvaLeadData>? = mutableListOf()
+    private var leadList: List<LeadSummary>? = mutableListOf()
 
     private val leadListAdapter: EvaLeadListAdapter by lazy {
         EvaLeadListAdapter(mContext)
@@ -154,6 +155,15 @@ class EvaLeadListFragment :
     }
 
     private fun exportLeadsToMail() {
+        lifecycleScope.launch {
+            val leadList = viewModel.getLeadsForExport()
+            if (leadList != null) {
+                exportLeadsToMail(leadList)
+            }
+        }
+    }
+
+    private fun exportLeadsToMail(leadList: List<EvaLeadData>) {
         val uris = ArrayList<Uri>()
 
         val csvFile = FileUtils.createZipFileOfLeads(mContext, leadList)
@@ -186,7 +196,7 @@ class EvaLeadListFragment :
     }
 
     private fun navigateToNextScreen(
-        data: EvaLeadData,
+        data: LeadSummary,
         position: Int
     ) {
         val bundle = Bundle()
@@ -194,7 +204,7 @@ class EvaLeadListFragment :
         findNavController().navigate(R.id.action_evaLeadListFragment_to_evaAddManualLead, bundle)
     }
 
-    private fun showLeadListOnUI(record: List<EvaLeadData>?) {
+    private fun showLeadListOnUI(record: List<LeadSummary>?) {
         binding.rvLeadList.visibility = if (record.isNullOrEmpty()) View.GONE else View.VISIBLE
         binding.tvNoLeads.visibility = if (record.isNullOrEmpty()) View.VISIBLE else View.GONE
         leadListAdapter.setLeadDataList(record)
@@ -246,7 +256,7 @@ class EvaLeadListFragment :
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.getLeadList().collect {
+                    viewModel.getLeadSummaries().collect {
                         leadList = it
                         leadListAdapter.setLeadDataList(it)
                         showLeadListOnUI(leadList)

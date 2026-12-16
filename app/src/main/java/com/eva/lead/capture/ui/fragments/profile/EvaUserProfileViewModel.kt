@@ -1,12 +1,10 @@
 package com.eva.lead.capture.ui.fragments.profile
 
 import android.content.Context
-import androidx.lifecycle.viewModelScope
-import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.ui.base.BaseViewModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
@@ -14,8 +12,8 @@ class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
         return repositoryDb.getExhibitorByLicenseCode(licenseCode)
     }
 
-    fun getLeadList(): Flow<List<EvaLeadData>?> {
-        return repositoryDb.getAllLeads()
+    fun getLeadCount(): Flow<Int> {
+        return repositoryDb.getLeadCount().distinctUntilChanged()
     }
 
 //    fun clearAllData() {

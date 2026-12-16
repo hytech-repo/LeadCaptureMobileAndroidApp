@@ -5,6 +5,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.eva.lead.capture.domain.model.LeadQuickNote
+import com.eva.lead.capture.domain.model.SavedQuestionAnswer
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
@@ -51,11 +53,11 @@ data class EvaLeadData(
     @ColumnInfo("is_sync", defaultValue = "1")
     var isSync: Int = 1,
     @ColumnInfo("field_detail")
-    var fieldDetail: String? = null,
+    var fieldDetail: Map<String, String>? = null,
     @ColumnInfo("quick_note_json")
-    var quickNoteJson: String? = null,
+    var quickNoteJson: List<LeadQuickNote>? = null,
     @ColumnInfo("answer_json")
-    var answerJson: String? = null,
+    var answerJson: List<SavedQuestionAnswer>? = null,
     @ColumnInfo("images")
     var imageFileNames: String? = null,
 

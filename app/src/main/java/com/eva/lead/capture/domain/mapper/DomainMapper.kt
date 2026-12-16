@@ -10,16 +10,11 @@ import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.toTimestamp
-import com.google.gson.Gson
 import com.google.gson.JsonElement
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
-
-private val mapperGson = Gson()
 
 fun EvaLeadsDetail.toLeadEntity(): EvaLeadData {
     val (audioFileName, imageFileNames) = recordings.extractMediaNames()
@@ -44,13 +39,13 @@ fun EvaLeadsDetail.toLeadEntity(): EvaLeadData {
         capturedBy = capturedBy?.name,
         createdAt = capturedAt,
         updatedAt = updatedAt,
-        fieldDetail = buildFieldDetailJson(),
-        quickNoteJson = quickNotes?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) },
-        answerJson = buildAnswerJson(),
+        fieldDetail = buildFieldDetailMap(),
+        quickNoteJson = quickNotes?.takeIf { it.isNotEmpty() },
+        answerJson = answers?.mapNotNull { it.toSavedQuestionAnswer() }?.takeIf { it.isNotEmpty() },
     )
 }
 
-private fun EvaLeadsDetail.buildFieldDetailJson(): String? {
+private fun EvaLeadsDetail.buildFieldDetailMap(): Map<String, String>? {
     val fieldMap = linkedMapOf<String, String>().apply {
         firstName?.takeIf { it.isNotEmpty() }?.let { put("first_name", it) }
         lastName?.takeIf { it.isNotEmpty() }?.let { put("last_name", it) }
@@ -59,12 +54,7 @@ private fun EvaLeadsDetail.buildFieldDetailJson(): String? {
         companyName?.takeIf { it.isNotEmpty() }?.let { put("company_name", it) }
         jobTitle?.takeIf { it.isNotEmpty() }?.let { put("job_title", it) }
     }
-    return if (fieldMap.isNotEmpty()) mapperGson.toJson(fieldMap) else null
-}
-
-private fun EvaLeadsDetail.buildAnswerJson(): String? {
-    val savedAnswers = answers?.mapNotNull { it.toSavedQuestionAnswer() }
-    return savedAnswers?.takeIf { it.isNotEmpty() }?.let { mapperGson.toJson(it) }
+    return fieldMap.ifEmpty { null }
 }
 
 private fun List<LeadRecording>?.extractMediaNames(): Pair<String?, String?> {
@@ -171,10 +161,6 @@ private fun parseAppointmentTimestamp(
 fun EvaLeadData.toAddLeadRequest(
     uploadedRecordings: List<LeadRecording>? = null,
 ): EvaLeadsDetail {
-    val website = runCatching {
-        fieldDetail?.let { JSONObject(it).optString("website").ifBlank { null } }
-    }.getOrNull()
-
     return EvaLeadsDetail(
         source = leadSource?.ifBlank { null } ?: "manual",
         tag = tag?.ifBlank { null },
@@ -184,43 +170,31 @@ fun EvaLeadData.toAddLeadRequest(
         phone = phone,
         companyName = companyName,
         jobTitle = designation,
-        website = website,
+        website = fieldDetail?.get("website")?.ifBlank { null },
         notes = notes,
         capturedAt = captureAt,
-        quickNotes = buildQuickNoteList(quickNoteJson),
-        answers = buildAnswerList(answerJson),
+        quickNotes = quickNoteJson?.toLeadQuickNoteRequestList(),
+        answers = answerJson?.toLeadAnswerRequestList(),
         recordings = uploadedRecordings?.takeIf { it.isNotEmpty() },
     )
 }
 
-private fun buildQuickNoteList(json: String?): List<LeadQuickNote>? {
-    if (json.isNullOrBlank()) return null
-    val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
-    val list = mutableListOf<LeadQuickNote>()
-    for (i in 0 until array.length()) {
-        val obj = array.optJSONObject(i) ?: continue
-        val id = obj.optString("id").ifBlank { null }
-        val text = obj.optString("label").ifBlank { null }
-        if (id != null || text != null) {
-            list.add(LeadQuickNote(id = id, text = if (id == null || id == "qn_4") text else null))
-        }
-    }
-    return list.ifEmpty { null }
+private fun List<LeadQuickNote>.toLeadQuickNoteRequestList(): List<LeadQuickNote>? {
+    return mapNotNull { note ->
+        val id = note.id?.ifBlank { null }
+        val text = note.text?.ifBlank { null } ?: note.label?.ifBlank { null }
+        if (id == null && text == null) return@mapNotNull null
+        LeadQuickNote(id = id, text = if (id == null || id == "qn_4") text else null)
+    }.ifEmpty { null }
 }
 
-private fun buildAnswerList(json: String?): List<LeadAnswer>? {
-    if (json.isNullOrBlank()) return null
-    val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
-    val list = mutableListOf<LeadAnswer>()
-    for (i in 0 until array.length()) {
-        val obj = array.optJSONObject(i) ?: continue
-        val questionId = obj.optString("question_id").ifBlank { null } ?: continue
-        val ansArray = obj.optJSONArray("answer") ?: continue
-        val answerText = (0 until ansArray.length())
-            .mapNotNull { idx -> ansArray.optString(idx).ifBlank { null } }
+private fun List<SavedQuestionAnswer>.toLeadAnswerRequestList(): List<LeadAnswer>? {
+    return mapNotNull { saved ->
+        val questionId = saved.questionId?.ifBlank { null } ?: return@mapNotNull null
+        val answerText = saved.answer
+            .mapNotNull { it.trim().ifBlank { null } }
             .joinToString(", ")
-            .ifBlank { null } ?: continue
-        list.add(LeadAnswer(questionId = questionId, text = answerText))
-    }
-    return list.ifEmpty { null }
+            .ifBlank { null } ?: return@mapNotNull null
+        LeadAnswer(questionId = questionId, text = answerText)
+    }.ifEmpty { null }
 }

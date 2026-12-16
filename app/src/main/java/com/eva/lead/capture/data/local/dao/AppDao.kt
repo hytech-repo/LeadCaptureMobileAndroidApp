@@ -9,6 +9,9 @@ import androidx.room.RawQuery
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.eva.lead.capture.domain.model.LeadDayCount
+import com.eva.lead.capture.domain.model.LeadSummary
+import com.eva.lead.capture.domain.model.LeadTagCount
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
@@ -54,6 +57,34 @@ interface AppDao {
 
     @Query("SELECT * FROM lead_data ORDER BY id DESC")
     fun getAllLeadData(): Flow<List<EvaLeadData>?>
+
+    @Query("SELECT COUNT(*) FROM lead_data")
+    fun getLeadCount(): Flow<Int>
+
+    @Query("SELECT LOWER(tag) AS tag, COUNT(*) AS count FROM lead_data GROUP BY LOWER(tag)")
+    fun getLeadTagCounts(): Flow<List<LeadTagCount>>
+
+    @Query(
+        """
+        SELECT date(timestamp / 1000, 'unixepoch', 'localtime') AS day,
+               COUNT(*) AS count
+        FROM lead_data
+        WHERE timestamp IS NOT NULL AND timestamp > 0
+        GROUP BY day
+        ORDER BY day ASC
+        """
+    )
+    fun getLeadDailyCounts(): Flow<List<LeadDayCount>>
+
+    @Query(
+        """
+        SELECT lead_localId, lead_unique_id, tag, first_name, last_name, email,
+               designation, company_name, timestamp, audio_fileId, images
+        FROM lead_data
+        ORDER BY id DESC
+        """
+    )
+    fun getLeadSummaries(): Flow<List<LeadSummary>>
 
     @Query("SELECT * FROM lead_data where lead_id = :leadId")
     fun getLeadById(leadId: String): Flow<EvaLeadData?>

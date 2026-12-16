@@ -1,7 +1,9 @@
 package com.eva.lead.capture.domain.model
 
+import android.os.Parcelable
 import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
+import kotlinx.parcelize.Parcelize
 
 data class EvaLeadsData(
     @SerializedName("leads")
@@ -101,6 +103,7 @@ data class LeadAppointment(
     var id: Int? = null
 )
 
+@Parcelize
 data class LeadQuickNote(
     @SerializedName("id")
     var id: String? = null,
@@ -110,7 +113,7 @@ data class LeadQuickNote(
 
     @SerializedName("text")
     var text: String? = null
-)
+) : Parcelable
 
 data class LeadAnswer(
     @SerializedName("question_id")
@@ -132,6 +135,7 @@ data class LeadAnswer(
     var text: String? = null
 )
 
+@Parcelize
 data class SavedQuestionAnswer(
     @SerializedName("question_id")
     var questionId: String? = null,
@@ -141,7 +145,7 @@ data class SavedQuestionAnswer(
 
     @SerializedName("answer")
     var answer: List<String> = emptyList()
-)
+) : Parcelable
 
 data class LeadCapturedBy(
     @SerializedName("staff_id")

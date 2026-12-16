@@ -207,10 +207,8 @@ class EvaUserProfileFragment :
             val leadCode = prefManager.get(AppConstants.LICENSE_CODE, "")
             val exhibitor = viewModel.checkExhibitor(leadCode).firstOrNull()
             exhibitor?.let { showDetailOnUI(it) }
-            val leads = viewModel.getLeadList().firstOrNull()
-            if (leads != null) {
-                showLeadDetailOnUI(leads.size)
-            }
+            val leadCount = viewModel.getLeadCount().firstOrNull() ?: 0
+            showLeadDetailOnUI(leadCount)
         }
     }
 

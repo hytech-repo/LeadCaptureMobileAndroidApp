@@ -21,8 +21,9 @@ import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaHomeBinding
 import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.LeadDayCount
+import com.eva.lead.capture.domain.model.LeadTagCount
 import com.eva.lead.capture.domain.model.S3ConfigModel
-import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.worker.EvaLeadAppointmentSyncWorker
 import com.eva.lead.capture.domain.worker.EvaLeadSyncWorker
@@ -43,19 +44,15 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import com.github.mikephil.charting.formatter.ValueFormatter
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 class EvaHomeFragment :
     BaseFragment<FragmentEvaHomeBinding, EvaHomeViewModel>(EvaHomeViewModel::class.java) {
     private lateinit var mContext: Context
-    private var leadList: List<EvaLeadData>? = mutableListOf()
     private var licenseCode: String? = null
     private var s3ConfigModel: S3ConfigModel? = null
 
@@ -124,11 +121,21 @@ class EvaHomeFragment :
                     }
                 }
                 launch {
-                    viewModel.getLeadList().collect {
-                        leadList = it
-                        if (!it.isNullOrEmpty()) {
-                            showLeadInfoDetailOnUi(it)
-                            showChartInfo()
+                    viewModel.getLeadCount().collect { count ->
+                        showLeadInfoDetailOnUi(count)
+                    }
+                }
+                launch {
+                    viewModel.getLeadDailyCounts().collect { dailyCounts ->
+                        if (dailyCounts.isNotEmpty()) {
+                            showLineChart(dailyCounts)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.getLeadTagCounts().collect { tagCounts ->
+                        if (tagCounts.isNotEmpty()) {
+                            showBarChart(tagCounts)
                         }
                     }
                 }
@@ -205,38 +212,12 @@ class EvaHomeFragment :
         (requireActivity() as EventHostActivity).showHideBottomNavBar(true)
     }
 
-    private fun showChartInfo() {
-        if (!leadList.isNullOrEmpty()) {
-            this.showLineChart(leadList!!)
-            this.showBarChart(leadList!!)
-        }
-    }
+    private fun showLineChart(dailyCounts: List<LeadDayCount>) {
+        binding.cvTotolLeadGraph.visibility = View.VISIBLE
 
-    private fun showLineChart(leadList: List<EvaLeadData>) {
-        val sortedLeads = leadList.filter { it.timestamp != null && it.timestamp!! > 0L }
-            .sortedBy { it.timestamp }
-        binding.tvLineLeadCount.text = "${leadList.size}"
-
-        if (leadList.isNotEmpty()) {
-            binding.cvTotolLeadGraph.visibility = View.VISIBLE
-        }
-
-        val dayLabelFormatter = SimpleDateFormat("dd MMM", Locale.getDefault())
-        val calendar = Calendar.getInstance()
-        val groupedByDay = sortedLeads.groupBy { lead ->
-            calendar.timeInMillis = lead.timestamp!!
-            calendar.set(Calendar.HOUR_OF_DAY, 0)
-            calendar.set(Calendar.MINUTE, 0)
-            calendar.set(Calendar.SECOND, 0)
-            calendar.set(Calendar.MILLISECOND, 0)
-            calendar.timeInMillis
-        }.toSortedMap()
-
-        val dayLabels = groupedByDay.keys.map { dayTimestamp ->
-            dayLabelFormatter.format(Date(dayTimestamp))
-        }
-        val entries = groupedByDay.values.mapIndexed { index, leadsOnDay ->
-            Entry(index.toFloat(), leadsOnDay.size.toFloat())
+        val dayLabels = dailyCounts.map { formatChartDayLabel(it.day) }
+        val entries = dailyCounts.mapIndexed { index, dayCount ->
+            Entry(index.toFloat(), dayCount.count.toFloat())
         }
 
         val dataSet = LineDataSet(entries, "Leads by Day").apply {
@@ -249,16 +230,10 @@ class EvaHomeFragment :
             setDrawFilled(true)
             fillColor = R.color.color_purple_light.toColor(mContext)
             fillAlpha = 50
-//            valueFormatter = object : ValueFormatter() {
-//                override fun getFormattedValue(value: Float): String {
-//                    return value.toInt().toString()
-//                }
-//            }
         }
 
-        val lineData = LineData(dataSet)
         binding.lineChart.apply {
-            data = lineData
+            data = LineData(dataSet)
             description.text = "Leads by Day"
             axisRight.isEnabled = false
             axisLeft.axisMinimum = 0f
@@ -276,36 +251,42 @@ class EvaHomeFragment :
         }
     }
 
-    private fun showBarChart(leadList: List<EvaLeadData>) {
-        val tagCounts = leadList.groupingBy { it.tag ?: "Unknown" }.eachCount()
-        val barEntries = ArrayList<BarEntry>()
+    private fun formatChartDayLabel(rawDay: String): String {
+        return try {
+            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val formatter = SimpleDateFormat("dd MMM", Locale.getDefault())
+            val date = parser.parse(rawDay)
+            if (date != null) formatter.format(date) else rawDay
+        } catch (_: Exception) {
+            rawDay
+        }
+    }
+
+    private fun showBarChart(tagCounts: List<LeadTagCount>) {
+        binding.cvTotalLeadBarChart.visibility = View.VISIBLE
+        val countMap = tagCounts.associate { (it.tag ?: "unknown") to it.count }
         val tags = arrayOf("hot", "medium", "cold")
-        binding.tvBarLeadCount.text = "${leadList.size}"
-        if (leadList.isNotEmpty()) {
-            binding.cvTotalLeadBarChart.visibility = View.VISIBLE
+        val barEntries = tags.mapIndexed { index, tag ->
+            BarEntry(index.toFloat(), (countMap[tag] ?: 0).toFloat())
         }
 
-        tags.forEachIndexed { index, tag ->
-            val count = tagCounts[tag]?.toFloat() ?: 0f
-            barEntries.add(BarEntry(index.toFloat(), count))
+        val barDataSet = BarDataSet(barEntries, "Leads by Tag").apply {
+            colors = listOf(
+                R.color.toast_error_bg.toColor(mContext),
+                R.color.status_yellow.toColor(mContext),
+                R.color.status_blue.toColor(mContext),
+                R.color.color_pinkish_red.toColor(mContext)
+            )
         }
 
-        val barDataSet = BarDataSet(barEntries, "Leads by Tag")
-        barDataSet.colors = listOf(
-            R.color.toast_error_bg.toColor(mContext),   // hot
-            R.color.status_yellow.toColor(mContext),  // warm
-            R.color.status_blue.toColor(mContext),  // cold
-            R.color.color_pinkish_red.toColor(mContext)  // appointment
-        )
-
-        val barData = BarData(barDataSet)
-        barData.barWidth = 0.7f
+        val barData = BarData(barDataSet).apply {
+            barWidth = 0.7f
+        }
         binding.barChart.apply {
             renderer = RoundedBarChartRenderer(this, animator, viewPortHandler)
             data = barData
             description.text = ""
-            xAxis.valueFormatter =
-                IndexAxisValueFormatter(tags)
+            xAxis.valueFormatter = IndexAxisValueFormatter(tags)
             xAxis.setDrawGridLines(false)
             xAxis.granularity = 1f
             axisLeft.setDrawGridLines(false)
@@ -314,23 +295,28 @@ class EvaHomeFragment :
             isScaleXEnabled = false
             axisRight.isEnabled = false
             xAxis.position = XAxis.XAxisPosition.BOTTOM
-            invalidate() // refresh
+            invalidate()
         }
     }
 
-    private fun showLeadInfoDetailOnUi(leadInfo: List<EvaLeadData>) {
+    private fun showLeadInfoDetailOnUi(leadCount: Int) {
         val colorRes =
-            if (leadInfo.isNotEmpty()) R.color.color_lime_green else R.color.status_yellow
+            if (leadCount > 0) R.color.color_lime_green else R.color.status_yellow
         val color = ContextCompat.getColor(mContext, colorRes)
         val bgColor = ColorUtils.setAlphaComponent(color, 15)
         binding.ivGroupIcon.imageTintList = ColorStateList.valueOf(color)
         binding.ivGroupIcon.backgroundTintList = ColorStateList.valueOf(bgColor)
         binding.tvLeadCount.setTextColor(color)
-        if (leadInfo.isNotEmpty()) {
-            binding.tvLeadCount.text = "${leadInfo.size}"
+        binding.tvLineLeadCount.text = "$leadCount"
+        binding.tvBarLeadCount.text = "$leadCount"
+        if (leadCount > 0) {
+            binding.tvLeadCount.text = "$leadCount"
             binding.tvNoLead.text = mContext.getString(R.string.doing_good_msg)
         } else {
+            binding.tvLeadCount.text = "0"
             binding.tvNoLead.text = mContext.getString(R.string.no_lead_yet)
+            binding.cvTotolLeadGraph.visibility = View.GONE
+            binding.cvTotalLeadBarChart.visibility = View.GONE
         }
     }
 }

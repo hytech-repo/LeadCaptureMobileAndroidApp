@@ -3,17 +3,17 @@ package com.eva.lead.capture.ui.fragments.home
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
-import com.eva.lead.capture.domain.model.CredS3Request
 import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.LeadDayCount
 import com.eva.lead.capture.domain.model.LeadFormData
-import com.eva.lead.capture.domain.model.LeadFormField
-import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.LeadTagCount
 import com.eva.lead.capture.domain.model.entity.EvaLeadForm
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.repository.AuthRepository
 import com.eva.lead.capture.ui.base.BaseViewModel
 import com.eva.lead.capture.utils.SingleLiveEvent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class EvaHomeViewModel(mcontext: Context) : BaseViewModel(mcontext) {
@@ -30,8 +30,16 @@ class EvaHomeViewModel(mcontext: Context) : BaseViewModel(mcontext) {
         this.authRepo = auth
     }
 
-    fun getLeadList(): Flow<List<EvaLeadData>?> {
-        return repositoryDb.getAllLeads()
+    fun getLeadCount(): Flow<Int> {
+        return repositoryDb.getLeadCount().distinctUntilChanged()
+    }
+
+    fun getLeadTagCounts(): Flow<List<LeadTagCount>> {
+        return repositoryDb.getLeadTagCounts().distinctUntilChanged()
+    }
+
+    fun getLeadDailyCounts(): Flow<List<LeadDayCount>> {
+        return repositoryDb.getLeadDailyCounts().distinctUntilChanged()
     }
 
     fun checkExhibitor(licenseCode: String): Flow<Exhibitor?> {

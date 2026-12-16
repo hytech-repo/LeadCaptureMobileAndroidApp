@@ -2,6 +2,9 @@ package com.eva.lead.capture.data.repository
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.eva.lead.capture.data.local.AppDatabase
+import com.eva.lead.capture.domain.model.LeadDayCount
+import com.eva.lead.capture.domain.model.LeadSummary
+import com.eva.lead.capture.domain.model.LeadTagCount
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.DeviceInfo
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
@@ -42,6 +45,14 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
         dao.getLeadByLocalId(leadLocalId)
 
     override fun getAllLeads(): Flow<List<EvaLeadData>?> = dao.getAllLeadData()
+
+    override fun getLeadCount(): Flow<Int> = dao.getLeadCount()
+
+    override fun getLeadTagCounts(): Flow<List<LeadTagCount>> = dao.getLeadTagCounts()
+
+    override fun getLeadDailyCounts(): Flow<List<LeadDayCount>> = dao.getLeadDailyCounts()
+
+    override fun getLeadSummaries(): Flow<List<LeadSummary>> = dao.getLeadSummaries()
 
     override suspend fun insertAppointment(appointment: EvaLeadAppointment): Long = dao.insertAppointment(appointment)
 

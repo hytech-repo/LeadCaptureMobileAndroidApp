@@ -59,9 +59,6 @@ import com.eva.lead.capture.utils.getDrawableStatus
 import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.observe
 import com.eva.lead.capture.utils.showToast
-import com.google.gson.Gson
-import com.google.gson.JsonParser
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.io.File
@@ -74,7 +71,6 @@ class EvaLeadFormFragment :
 
     private lateinit var mContext: Context
     private val seekBarHandler = Handler(Looper.getMainLooper())
-    private val gson = Gson()
     private val emailRegex = Regex(AppConstants.EMAIL_REGEX)
     private val audioPermission = arrayOf(Manifest.permission.RECORD_AUDIO)
 
@@ -288,12 +284,12 @@ class EvaLeadFormFragment :
         val previousFieldValues = collectFieldValues()
         val previousTagKey = dynamicTags[binding.rgLeads.checkedRadioButtonId]
         val previousQuickNotes = if (isInitialBuild) {
-            parseSavedQuickNotes(leadDetail?.quickNoteJson)
+            leadDetail?.quickNoteJson.orEmpty()
         } else {
             collectSelectedQuickNotes()
         }
         val previousAnswers = if (isInitialBuild) {
-            parseSavedAnswers(leadDetail?.answerJson)
+            leadDetail?.answerJson.orEmpty()
         } else {
             collectSelectedAnswers()
         }
@@ -701,7 +697,7 @@ class EvaLeadFormFragment :
     }
 
     private fun restoreDynamicFields(leadDetail: EvaLeadData) {
-        val savedFieldMap = parseSavedFieldDetail(leadDetail.fieldDetail)
+        val savedFieldMap = leadDetail.fieldDetail.orEmpty()
         dynamicEditTexts.forEach { (key, editText) ->
             editText.setText(savedFieldMap[key].orEmpty())
         }
@@ -970,9 +966,9 @@ class EvaLeadFormFragment :
             updatedAt = formatUtcTimestamp(now),
             timestamp = leadDetail?.timestamp ?: now,
             imageFileNames = moveAndCollectImageNames(leadLocalId),
-            fieldDetail = buildFieldDetailJson(currentFieldValues),
-            quickNoteJson = buildQuickNoteJson(),
-            answerJson = buildAnswerJson(),
+            fieldDetail = buildFieldDetailMap(currentFieldValues),
+            quickNoteJson = collectSelectedQuickNotes().takeIf { it.isNotEmpty() },
+            answerJson = collectSelectedAnswers().takeIf { it.isNotEmpty() },
             isSync = 0,
         )
     }
@@ -998,19 +994,11 @@ class EvaLeadFormFragment :
         return dynamicEditTexts.mapValues { it.value.text?.toString()?.trim().orEmpty() }
     }
 
-    private fun buildFieldDetailJson(currentFieldValues: Map<String, String>): String? {
-        val merged = parseSavedFieldDetail(leadDetail?.fieldDetail).toMutableMap().apply {
+    private fun buildFieldDetailMap(currentFieldValues: Map<String, String>): Map<String, String>? {
+        val merged = leadDetail?.fieldDetail.orEmpty().toMutableMap().apply {
             putAll(currentFieldValues)
         }
-        return merged.takeIf { it.isNotEmpty() }?.let { gson.toJson(it) }
-    }
-
-    private fun buildQuickNoteJson(): String? {
-        return collectSelectedQuickNotes().takeIf { it.isNotEmpty() }?.let { gson.toJson(it) }
-    }
-
-    private fun buildAnswerJson(): String? {
-        return collectSelectedAnswers().takeIf { it.isNotEmpty() }?.let { gson.toJson(it) }
+        return merged.takeIf { it.isNotEmpty() }
     }
 
     private fun resolveSummaryByType(
@@ -1091,52 +1079,6 @@ class EvaLeadFormFragment :
             }
         }
         return selected
-    }
-
-    private fun parseSavedFieldDetail(json: String?): Map<String, String> {
-        if (json.isNullOrBlank()) return emptyMap()
-        return try {
-            val type = object : TypeToken<Map<String, String>>() {}.type
-            gson.fromJson<Map<String, String>>(json, type).orEmpty()
-        } catch (_: Exception) {
-            emptyMap()
-        }
-    }
-
-    private fun parseSavedQuickNotes(json: String?): List<LeadQuickNote> {
-        if (json.isNullOrBlank()) return emptyList()
-        return try {
-            val element = JsonParser.parseString(json)
-            if (!element.isJsonArray) return emptyList()
-            element.asJsonArray.flatMap { item ->
-                if (!item.isJsonObject) return@flatMap emptyList()
-                val obj = item.asJsonObject
-                when {
-                    obj.has("label") || obj.has("id") -> listOf(
-                        LeadQuickNote(
-                            id = obj.get("id")?.takeIf { !it.isJsonNull }?.asString,
-                            label = obj.get("label")?.takeIf { !it.isJsonNull }?.asString,
-                        )
-                    )
-                    obj.has("answer") && obj.get("answer").isJsonArray -> obj.getAsJsonArray("answer")
-                        .filter { !it.isJsonNull }
-                        .map { LeadQuickNote(label = it.asString) }
-                    else -> emptyList()
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun parseSavedAnswers(json: String?): List<SavedQuestionAnswer> {
-        if (json.isNullOrBlank()) return emptyList()
-        return try {
-            val type = object : TypeToken<List<SavedQuestionAnswer>>() {}.type
-            gson.fromJson<List<SavedQuestionAnswer>>(json, type).orEmpty()
-        } catch (_: Exception) {
-            emptyList()
-        }
     }
 
     private fun findSavedAnswerOptions(

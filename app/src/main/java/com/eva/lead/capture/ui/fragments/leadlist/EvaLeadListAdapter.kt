@@ -6,29 +6,29 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.ItemLeadBinding
-import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.LeadSummary
 import com.eva.lead.capture.utils.convertIntoDate
 import com.eva.lead.capture.utils.getDrawableStatus
 import com.eva.lead.capture.utils.getStatusColor
 import java.util.Locale
 
-class EvaLeadListAdapter(val mContext: Context) :
-    RecyclerView.Adapter<EvaLeadListAdapter.EvaLeadListVH>() {
+class EvaLeadListAdapter(private val mContext: Context) :
+    ListAdapter<LeadSummary, EvaLeadListAdapter.EvaLeadListVH>(LeadDiffCallback) {
 
-        var onItemClickListener: (data: EvaLeadData, position: Int) -> Unit = {data, position -> }
-    private val colorResArray =
-        arrayListOf<Int>(
-            R.color.color_lime_green,
-            R.color.status_yellow,
-            R.color.color_light_blue,
-            R.color.color_purple,
-            R.color.color_pinkish_red
-        )
+    var onItemClickListener: (data: LeadSummary, position: Int) -> Unit = { _, _ -> }
 
-    private var list: List<EvaLeadData>? = null
+    private val colorResArray = intArrayOf(
+        R.color.color_lime_green,
+        R.color.status_yellow,
+        R.color.color_light_blue,
+        R.color.color_purple,
+        R.color.color_pinkish_red
+    )
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -42,55 +42,54 @@ class EvaLeadListAdapter(val mContext: Context) :
         holder: EvaLeadListVH,
         position: Int
     ) {
-        val model = list!![position]
-        holder.bind(model, position)
+        holder.bind(getItem(position), position)
     }
 
-    override fun getItemCount(): Int = list?.size ?: 0
-
-    fun setLeadDataList(list: List<EvaLeadData>?) {
-        this.list = list
-        notifyDataSetChanged()
+    fun setLeadDataList(list: List<LeadSummary>?) {
+        submitList(list.orEmpty())
     }
 
-    inner class EvaLeadListVH(val binding: ItemLeadBinding) :
+    private object LeadDiffCallback : DiffUtil.ItemCallback<LeadSummary>() {
+        override fun areItemsTheSame(oldItem: LeadSummary, newItem: LeadSummary): Boolean {
+            return oldItem.leadLocalId == newItem.leadLocalId
+        }
+
+        override fun areContentsTheSame(oldItem: LeadSummary, newItem: LeadSummary): Boolean {
+            return oldItem == newItem
+        }
+    }
+
+    inner class EvaLeadListVH(private val binding: ItemLeadBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(model: EvaLeadData, position: Int) {
-            val colorRes = colorResArray[position % 5]
-            val color = ContextCompat.getColor(mContext, colorRes)
+        fun bind(model: LeadSummary, position: Int) {
+            val color = ContextCompat.getColor(mContext, colorResArray[position % colorResArray.size])
             val bgColor = ColorUtils.setAlphaComponent(color, 15)
-            val firstNameChar = model.firstName?.getOrNull(0)?.uppercaseChar() ?: ""
-            binding.avatarText.text = "$firstNameChar"
+            val firstNameChar = model.firstName?.firstOrNull()?.uppercaseChar()?.toString().orEmpty()
+
+            binding.avatarText.text = firstNameChar
             binding.avatarText.setTextColor(color)
             binding.avatarText.backgroundTintList = ColorStateList.valueOf(bgColor)
-            binding.nameText.text = "${model.firstName} ${model.lastName}"
-            val text = if (!model.designation.isNullOrEmpty()) {
-                model.designation
-            } else if (!model.companyName.isNullOrEmpty()) {
-                model.companyName
-            } else {
-                ""
-            }
-            binding.roleText.text = text
+            binding.nameText.text = "${model.firstName.orEmpty()} ${model.lastName.orEmpty()}".trim()
+            binding.roleText.text = model.designation?.takeIf { it.isNotEmpty() }
+                ?: model.companyName.orEmpty()
 
-            val imageRes = if (model.tag == "hot") {
-                R.drawable.ic_thunder
-            } else if (model.tag == "medium") {
-                R.drawable.ic_fire
-            } else {
-                R.drawable.ic_cold
+            val tag = model.tag.orEmpty()
+            val imageRes = when (tag.lowercase(Locale.ENGLISH)) {
+                "hot" -> R.drawable.ic_thunder
+                "medium" -> R.drawable.ic_fire
+                else -> R.drawable.ic_cold
             }
-            val textColor = ContextCompat.getColor(mContext, model.tag!!.getStatusColor())
-            binding.llcHotLabel.background = mContext.getDrawableStatus(model.tag)
+            val textColor = ContextCompat.getColor(mContext, tag.getStatusColor())
+            binding.llcHotLabel.background = mContext.getDrawableStatus(tag)
             binding.hotLabel.setTextColor(textColor)
             binding.icTag.setImageResource(imageRes)
-            binding.hotLabel.text = model.tag.capitalize(Locale.ENGLISH)
+            binding.hotLabel.text = tag.replaceFirstChar {
+                if (it.isLowerCase()) it.titlecase(Locale.ENGLISH) else it.toString()
+            }
 
-            val date = model.timestamp?.convertIntoDate("dd MMM YYYY")
-            val time = model.timestamp?.convertIntoDate("hh:mm a")
-            binding.dateText.text = date
-            binding.timeText.text = time
+            binding.dateText.text = model.timestamp?.convertIntoDate("dd MMM yyyy").orEmpty()
+            binding.timeText.text = model.timestamp?.convertIntoDate("hh:mm a").orEmpty()
 
             binding.clMain.setOnClickListener {
                 onItemClickListener.invoke(model, position)
