@@ -3,6 +3,7 @@ package com.eva.lead.capture.domain.mapper
 import com.eva.lead.capture.domain.model.EvaAppointmentDetail
 import com.eva.lead.capture.domain.model.EvaLeadsDetail
 import com.eva.lead.capture.domain.model.LeadAnswer
+import com.eva.lead.capture.domain.model.LeadQuickNote
 import com.eva.lead.capture.domain.model.LeadRecording
 import com.eva.lead.capture.domain.model.SavedQuestionAnswer
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
@@ -11,6 +12,8 @@ import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.toTimestamp
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -163,4 +166,61 @@ private fun parseAppointmentTimestamp(
     } catch (_: Exception) {
         null
     }
+}
+
+fun EvaLeadData.toAddLeadRequest(
+    uploadedRecordings: List<LeadRecording>? = null,
+): EvaLeadsDetail {
+    val website = runCatching {
+        fieldDetail?.let { JSONObject(it).optString("website").ifBlank { null } }
+    }.getOrNull()
+
+    return EvaLeadsDetail(
+        source = leadSource?.ifBlank { null } ?: "manual",
+        tag = tag?.ifBlank { null },
+        firstName = firstName,
+        lastName = lastName,
+        email = email,
+        phone = phone,
+        companyName = companyName,
+        jobTitle = designation,
+        website = website,
+        notes = notes,
+        capturedAt = captureAt,
+        quickNotes = buildQuickNoteList(quickNoteJson),
+        answers = buildAnswerList(answerJson),
+        recordings = uploadedRecordings?.takeIf { it.isNotEmpty() },
+    )
+}
+
+private fun buildQuickNoteList(json: String?): List<LeadQuickNote>? {
+    if (json.isNullOrBlank()) return null
+    val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
+    val list = mutableListOf<LeadQuickNote>()
+    for (i in 0 until array.length()) {
+        val obj = array.optJSONObject(i) ?: continue
+        val id = obj.optString("id").ifBlank { null }
+        val text = obj.optString("label").ifBlank { null }
+        if (id != null || text != null) {
+            list.add(LeadQuickNote(id = id, text = if (id == null || id == "qn_4") text else null))
+        }
+    }
+    return list.ifEmpty { null }
+}
+
+private fun buildAnswerList(json: String?): List<LeadAnswer>? {
+    if (json.isNullOrBlank()) return null
+    val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
+    val list = mutableListOf<LeadAnswer>()
+    for (i in 0 until array.length()) {
+        val obj = array.optJSONObject(i) ?: continue
+        val questionId = obj.optString("question_id").ifBlank { null } ?: continue
+        val ansArray = obj.optJSONArray("answer") ?: continue
+        val answerText = (0 until ansArray.length())
+            .mapNotNull { idx -> ansArray.optString(idx).ifBlank { null } }
+            .joinToString(", ")
+            .ifBlank { null } ?: continue
+        list.add(LeadAnswer(questionId = questionId, text = answerText))
+    }
+    return list.ifEmpty { null }
 }

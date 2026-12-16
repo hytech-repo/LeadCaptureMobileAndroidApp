@@ -5,6 +5,7 @@ import com.eva.lead.capture.domain.model.AppConfigResponse
 import com.eva.lead.capture.domain.model.CredS3Response
 import com.eva.lead.capture.domain.model.EvaAppointmentsData
 import com.eva.lead.capture.domain.model.EvaLeadsData
+import com.eva.lead.capture.domain.model.EvaLeadsDetail
 import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
@@ -45,7 +46,7 @@ interface ApiInterface {
     ): ApiResponse<EvaAppointmentsData>
 
     @POST(NetworkConfig.API_GET_LEAD_LIST)
-    suspend fun addLead(): ApiResponse<Any>
+    suspend fun addLead(@Body request: EvaLeadsDetail): ApiResponse<EvaLeadsDetail>
 
     @GET(NetworkConfig.API_LEAD_DETAIL)
     suspend fun getLeadDetail(@Path("leadId") route: String): ApiResponse<Any>

@@ -36,6 +36,9 @@ data class EvaLeadsDetail(
     @SerializedName("company_name")
     var companyName: String? = null,
 
+    @SerializedName("website")
+    var website: String? = null,
+
     @SerializedName("tag")
     var tag: String? = null,
 
@@ -103,7 +106,10 @@ data class LeadQuickNote(
     var id: String? = null,
 
     @SerializedName("label")
-    var label: String? = null
+    var label: String? = null,
+
+    @SerializedName("text")
+    var text: String? = null
 )
 
 data class LeadAnswer(
@@ -120,7 +126,10 @@ data class LeadAnswer(
     var type: String? = null,
 
     @SerializedName("answer")
-    var answer: JsonElement? = null
+    var answer: JsonElement? = null,
+
+    @SerializedName("text")
+    var text: String? = null
 )
 
 data class SavedQuestionAnswer(
