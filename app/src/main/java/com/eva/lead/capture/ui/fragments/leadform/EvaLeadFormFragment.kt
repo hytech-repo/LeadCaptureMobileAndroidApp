@@ -178,7 +178,7 @@ class EvaLeadFormFragment :
             val editMode = leadLocalId.isNullOrBlank()
             tvTitle.text = if (!editMode) "Lead Details" else "Add Manually"
             llcbtn.visibility = View.GONE
-            tvRecording.visibility = if (editMode) View.GONE else View.VISIBLE
+            tvRecording.visibility = if (!editMode) View.GONE else View.VISIBLE
         }
 
         userInfo?.let(::randerInfo)

@@ -92,6 +92,7 @@
             android:id="@+id/profileImageCard"
             android:layout_width="45dp"
             android:layout_height="45dp"
+            android:visibility="gone"
             android:background="@drawable/ic_circle"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
