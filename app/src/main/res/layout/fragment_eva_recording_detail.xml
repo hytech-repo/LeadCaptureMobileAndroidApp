@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg_color">
+    android:background="@color/screen_bg_color"
+    android:fitsSystemWindows="true">
 
     <include
         android:id="@+id/incToolbar"
@@ -120,77 +121,55 @@
         app:layout_constraintTop_toBottomOf="@+id/llcRecording" />
 
     <LinearLayout
+        android:id="@+id/llTranscriptContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="12dp"
         android:background="@drawable/bg_top_rounded_corner_16"
         android:orientation="vertical"
-        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="@+id/tvAudioTranscript"
-        app:layout_constraintStart_toStartOf="@+id/tvAudioTranscript"
+        app:layout_constraintEnd_toEndOf="@+id/llcRecording"
+        app:layout_constraintStart_toStartOf="@+id/llcRecording"
         app:layout_constraintTop_toBottomOf="@id/tvAudioTranscript">
 
-
-        <!--        <com.google.android.material.tabs.TabLayout-->
-        <!--            android:id="@+id/tabLayout"-->
-        <!--            android:layout_width="match_parent"-->
-        <!--            android:layout_height="wrap_content"-->
-        <!--            app:tabIndicatorColor="@color/primary_color"-->
-        <!--            app:tabIndicatorHeight="3dp"-->
-        <!--            android:background="@drawable/bg_top_rounded_corner_16"-->
-        <!--            android:backgroundTint="@color/white"-->
-        <!--            app:tabSelectedTextColor="@color/primary_color"-->
-        <!--            app:tabTextColor="@color/subheading_text_color">-->
-
-        <!--            <com.google.android.material.tabs.TabItem-->
-        <!--                android:layout_width="20dp"-->
-        <!--                android:layout_height="20dp"-->
-        <!--                android:text="Audio Transcript" />-->
-
-        <!--            <com.google.android.material.tabs.TabItem-->
-        <!--                android:layout_width="20dp"-->
-        <!--                android:layout_height="20dp"-->
-        <!--                android:text="Summary" />-->
-
-        <!--        </com.google.android.material.tabs.TabLayout>-->
-
-        <!--        <com.google.android.material.tabs.TabLayout-->
-        <!--            android:id="@+id/tabLayout"-->
-        <!--            android:layout_width="match_parent"-->
-        <!--            android:layout_height="wrap_content"-->
-        <!--            app:tabIndicatorColor="@color/primary_color"-->
-        <!--            app:tabIndicatorHeight="3dp"-->
-        <!--           android:background="@drawable/bg_top_rounded_corner_16"-->
-        <!--           app:tabSelectedTextColor="@color/primary_color"-->
-        <!--           app:tabTextColor="@color/subheading_text_color">-->
-
-        <!--        <com.google.android.material.tabs.TabItem-->
-        <!--            android:id="@+id/tabAudioTranscript"-->
-        <!--            android:layout_width="wrap_content"-->
-        <!--            android:layout_height="wrap_content"-->
-        <!--            android:text="Audio Transcript" />-->
-
-        <!--        <com.google.android.material.tabs.TabItem-->
-        <!--            android:id="@+id/tabSummary"-->
-        <!--            android:layout_width="wrap_content"-->
-        <!--            android:layout_height="wrap_content"-->
-        <!--            android:text="Summary" />-->
-        <!--    </com.google.android.material.tabs.TabLayout>-->
-
-
-        <TextView
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/sf_pro_regular"
-            android:padding="10dp"
-            android:textColor="@color/subheading_text_color"
-            android:textSize="13sp"
-            android:textStyle="normal"
-            app:layout_constraintEnd_toEndOf="@+id/llcRecording"
-            app:layout_constraintStart_toStartOf="@+id/llcRecording"
-            app:layout_constraintTop_toBottomOf="@+id/llcRecording"
-            tools:text="klsjdflsdflksjf;klsjflk;jflk;sjflsaf" />
+            android:background="@drawable/bg_top_rounded_corner_16"
+            app:tabIndicatorColor="@color/primary_color"
+            app:tabIndicatorHeight="3dp"
+            app:tabSelectedTextColor="@color/primary_color"
+            app:tabTextColor="@color/subheading_text_color">
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Audio Transcript" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Summary" />
+        </com.google.android.material.tabs.TabLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+
+            <TextView
+                android:id="@+id/tvTranscriptContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/sf_pro_regular"
+                android:padding="12dp"
+                android:textColor="@color/subheading_text_color"
+                android:textSize="13sp"
+                android:textStyle="normal"
+                tools:text="Audio transcript will appear here." />
+
+        </ScrollView>
 
     </LinearLayout>
 

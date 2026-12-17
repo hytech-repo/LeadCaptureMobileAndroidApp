@@ -87,6 +87,10 @@ interface AppDbRepository {
 
     fun getRecordingById(id: String): Flow<LeadAudioRecording?>
 
+    suspend fun getRecordingByFilePath(filePath: String): LeadAudioRecording?
+
+    suspend fun updateRecordingTranscript(filePath: String, transcript: String, summary: String)
+
     suspend fun insertDevice(device: DeviceInfo): Long
 
     fun getAllDevices(): Flow<List<DeviceInfo>?>

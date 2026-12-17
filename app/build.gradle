@@ -156,6 +156,7 @@ dependencies {
 //    implementation libs.android.sun.mail.activation
 
     implementation libs.circleimageview
+    implementation libs.vosk.android
 //    implementation libs.google.cloud.speech
 
     testImplementation libs.junit

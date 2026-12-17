@@ -23,5 +23,9 @@ data class LeadAudioRecording(
     @ColumnInfo("is_deleted", defaultValue = "0")
     var isDeleted: Int = 0,
     @ColumnInfo("is_sync", defaultValue = "0")
-    var isSync: Int = 0
+    var isSync: Int = 0,
+    @ColumnInfo("transcript")
+    var transcript: String? = null,
+    @ColumnInfo("summary")
+    var summary: String? = null
 )

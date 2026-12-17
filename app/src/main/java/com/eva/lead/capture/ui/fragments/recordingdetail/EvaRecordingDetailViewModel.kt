@@ -20,8 +20,15 @@ class EvaRecordingDetailViewModel(mContext: Context) : BaseViewModel(mContext) {
 
     fun updateLeadData(leadData: EvaLeadData) {
         viewModelScope.launch {
-//            _loader.value = ResultWrapper.Loading
             repositoryDb.updateLead(leadData)
         }
+    }
+
+    suspend fun getRecordingByFilePath(filePath: String): LeadAudioRecording? {
+        return repositoryDb.getRecordingByFilePath(filePath)
+    }
+
+    suspend fun saveTranscript(filePath: String, transcript: String, summary: String) {
+        repositoryDb.updateRecordingTranscript(filePath, transcript, summary)
     }
 }

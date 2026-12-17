@@ -106,6 +106,15 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
 
     override fun getRecordingById(id: String): Flow<LeadAudioRecording?> = dao.getRecordingById(id)
 
+    override suspend fun getRecordingByFilePath(filePath: String): LeadAudioRecording? =
+        dao.getRecordingByFilePath(filePath)
+
+    override suspend fun updateRecordingTranscript(
+        filePath: String,
+        transcript: String,
+        summary: String,
+    ) = dao.updateRecordingTranscript(filePath, transcript, summary)
+
     override suspend fun insertDevice(device: DeviceInfo): Long = dao.insertDevice(device)
 
     override fun getAllDevices(): Flow<List<DeviceInfo>?> = dao.getAllDevices()

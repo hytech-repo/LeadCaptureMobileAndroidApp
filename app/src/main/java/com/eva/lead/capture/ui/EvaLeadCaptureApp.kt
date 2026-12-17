@@ -4,6 +4,7 @@ import android.app.Application
 import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.local.PrefManagerImpl
 import com.eva.lead.capture.data.remote.RetrofitClient
+import com.eva.lead.capture.utils.LocalAudioTranscriber
 
 class EvaLeadCaptureApp : Application() {
 
@@ -13,6 +14,7 @@ class EvaLeadCaptureApp : Application() {
         RetrofitClient.setAuthTokenProvider {
             prefManager.get(AppConstants.USER_TOKEN, "")
         }
+        LocalAudioTranscriber.preloadModelInBackground(this)
     }
 
 //    private fun insertSomePredefinedDataIntoDb() {

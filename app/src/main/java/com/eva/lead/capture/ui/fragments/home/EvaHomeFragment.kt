@@ -25,6 +25,7 @@ import com.eva.lead.capture.domain.model.LeadDayCount
 import com.eva.lead.capture.domain.model.LeadTagCount
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.worker.EvaLeadAppointmentSyncWorker
+import com.eva.lead.capture.domain.worker.EvaLeadMediaDownloadWorker
 import com.eva.lead.capture.domain.worker.EvaLeadSyncWorker
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
@@ -194,12 +195,14 @@ class EvaHomeFragment :
             .build()
         val leadAppointmentWorker = OneTimeWorkRequestBuilder<EvaLeadAppointmentSyncWorker>()
             .build()
+        val leadMediaDownloadWorker = OneTimeWorkRequestBuilder<EvaLeadMediaDownloadWorker>()
+            .build()
 
         val workManager = WorkManager.getInstance(mContext)
         workManager.beginUniqueWork("lead_sync", ExistingWorkPolicy.REPLACE, leadSyncWorker)
             .then(leadAppointmentWorker)
+            .then(leadMediaDownloadWorker)
             .enqueue()
-
     }
 
     private fun fetchDataFromServer() {
