@@ -167,7 +167,7 @@ class EvaHomeFragment :
             val folder = mContext.getExternalFolderPath("images")
             val boothLogoFile = File(folder, boothLogoFileName)
             if (boothLogoFile.exists()) {
-                binding.ivBoothLogo.loadImageFromFile(boothLogoFile)
+                binding.ivBoothLogo.loadImageFromFile(boothLogoFile, R.drawable.ic_logo_orange)
             }
         }
 
@@ -177,7 +177,7 @@ class EvaHomeFragment :
             val folder = mContext.getExternalFolderPath("images")
             val boothBannerFile = File(folder, boothBannerFileName)
             if (boothBannerFile.exists()) {
-                binding.ivBoothBanner.loadImageFromFile(boothBannerFile)
+                binding.ivBoothBanner.loadImageFromFile(boothBannerFile, R.drawable.img_event)
             }
         }
 

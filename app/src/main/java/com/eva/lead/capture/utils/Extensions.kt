@@ -151,13 +151,16 @@ fun ImageView.loadImageFromUrl(
 fun ImageView.loadImageFromFile(
     file: File,
     placeHolder: Int = R.drawable.ic_user_placeholder,
-    size: Int = 280
+    size: Int? = null
 ) {
     Glide
         .with(this.context)
         .load(file)
         .placeholder(placeHolder)
-        .override(size)
+        .let { request ->
+            if (size != null) request.override(size) else request
+        }
+        .fitCenter()
         .diskCacheStrategy(DiskCacheStrategy.DATA)
         .into(this)
 }
