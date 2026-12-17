@@ -1,6 +1,5 @@
 package com.eva.lead.capture.ui.fragments.appointment
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -9,20 +8,22 @@ import androidx.recyclerview.widget.RecyclerView
 import com.eva.lead.capture.R
 import com.eva.lead.capture.databinding.ItemAppointmentBinding
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
+import com.eva.lead.capture.utils.addBackgroundDrawable
 import com.eva.lead.capture.utils.changeDrawableBgAndStroke
 import com.eva.lead.capture.utils.convertIntoDate
+import java.util.concurrent.TimeUnit
 
 class EvaAppointmentAdapter(val mContext: Context) :
     RecyclerView.Adapter<EvaAppointmentAdapter.EvaAppointmentVH>() {
 
-    private var appointmentList: List<EvaLeadAppointment>? = null
+    private var appointmentList: List<EvaLeadAppointment> = emptyList()
 
     var onItemClickListener: (model: EvaLeadAppointment, view: View, position: Int) -> Unit =
-        { model, id, position -> }
+        { _, _, _ -> }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
-        viewType: Int
+        viewType: Int,
     ): EvaAppointmentVH {
         val binding = ItemAppointmentBinding.inflate(LayoutInflater.from(mContext), parent, false)
         return EvaAppointmentVH(binding)
@@ -30,13 +31,27 @@ class EvaAppointmentAdapter(val mContext: Context) :
 
     override fun onBindViewHolder(
         holder: EvaAppointmentVH,
-        position: Int
+        position: Int,
     ) {
-        val model = appointmentList!![position]
-        holder.bind(model, position)
+        holder.bind(appointmentList[position], position)
     }
 
-    override fun getItemCount(): Int = appointmentList?.size ?: 0
+    override fun onViewAttachedToWindow(holder: EvaAppointmentVH) {
+        super.onViewAttachedToWindow(holder)
+        holder.startTimer()
+    }
+
+    override fun onViewDetachedFromWindow(holder: EvaAppointmentVH) {
+        holder.stopTimer()
+        super.onViewDetachedFromWindow(holder)
+    }
+
+    override fun onViewRecycled(holder: EvaAppointmentVH) {
+        holder.stopTimer()
+        super.onViewRecycled(holder)
+    }
+
+    override fun getItemCount(): Int = appointmentList.size
 
     fun setAppointmentList(list: List<EvaLeadAppointment>) {
         this.appointmentList = list
@@ -46,29 +61,46 @@ class EvaAppointmentAdapter(val mContext: Context) :
     inner class EvaAppointmentVH(val binding: ItemAppointmentBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        @SuppressLint("DefaultLocale")
+        private var targetTimestamp: Long = 0L
+
+        private val timerRunnable = object : Runnable {
+            override fun run() {
+                if (updateCountdownUI()) {
+                    binding.countdownTimer.postDelayed(this, 1000L)
+                }
+            }
+        }
+
         fun bind(model: EvaLeadAppointment, position: Int) {
-            binding.userName.text = model.userName
-            binding.countdownTimer.background = mContext.changeDrawableBgAndStroke(
+            stopTimer()
+            targetTimestamp = model.timestamp ?: 0L
+
+            binding.userName.text = model.userName.orEmpty()
+            binding.countdownTimer.addBackgroundDrawable(
                 R.drawable.bg_rounded_status,
                 R.color.color_lime_green,
                 2,
                 15
             )
-            val usernames = model.userName?.split(" ") ?: emptyList()
-            if (usernames.isNotEmpty()) {
-                val firstletter = if (usernames.size >= 2) {
-                    "${usernames[0].first()}${usernames[1].first()}"
-                } else {
-                    "${usernames[0].first()}"
-                }
-                binding.avatarText.text = firstletter
+            binding.avatarText.text = extractInitials(model.userName)
+
+            val venueText = if (model.appointmentMode == "virtual") {
+                model.meetingLink?.takeIf { it.isNotBlank() } ?: model.meetingResource
+            } else {
+                model.location
             }
-            binding.locationOrMeeting.visibility =
-                if (model.location.isNullOrEmpty()) View.GONE else View.VISIBLE
-            binding.locationOrMeeting.text = model.location
-            val date = model.timestamp?.convertIntoDate("dd MMM yyyy")
-            val time = model.timestamp?.convertIntoDate("hh:mm a")
+            binding.locationOrMeeting.visibility = if (venueText.isNullOrBlank()) View.GONE else View.VISIBLE
+            binding.locationOrMeeting.text = venueText.orEmpty()
+
+            binding.appointmentDate.text = model.timestamp?.convertIntoDate("dd MMM yyyy").orEmpty()
+            binding.appointmentTime.text = model.timestamp?.convertIntoDate("hh:mm a").orEmpty()
+            binding.organizationName.text = model.companyName.orEmpty()
+            binding.tvSyncStatus.visibility = if (model.isSync == 0) View.VISIBLE else View.GONE
+
+            updateCountdownUI()
+            if (binding.root.isAttachedToWindow) {
+                startTimer()
+            }
 
             binding.ivOptions.setOnClickListener {
                 onItemClickListener.invoke(model, it, position)
@@ -76,53 +108,59 @@ class EvaAppointmentAdapter(val mContext: Context) :
             binding.cvAppointment.setOnClickListener {
                 onItemClickListener.invoke(model, it, position)
             }
+        }
 
-            model.timestamp?.let { timestamp ->
-                val currentTime = System.currentTimeMillis()
-                var difference = timestamp - currentTime
-                if (difference > 0) {
-                    binding.countdownTimer.visibility = View.VISIBLE
-                    val secondsInMilli: Long = 1000
-                    val minutesInMilli = secondsInMilli * 60
-                    val hoursInMilli = minutesInMilli * 60
-                    val daysInMilli = hoursInMilli * 24
-                    val elapsedDays = difference / daysInMilli
-                    difference %= daysInMilli
+        fun startTimer() {
+            stopTimer()
+            if (updateCountdownUI()) {
+                binding.countdownTimer.postDelayed(timerRunnable, 1000L)
+            }
+        }
 
-                    val elapsedHours = difference / hoursInMilli
-                    difference %= hoursInMilli
+        fun stopTimer() {
+            binding.countdownTimer.removeCallbacks(timerRunnable)
+        }
 
-                    val elapsedMinutes = difference / minutesInMilli
-                    difference %= minutesInMilli
+        private fun updateCountdownUI(): Boolean {
+            val diffMillis = targetTimestamp - System.currentTimeMillis()
+            val isUpcoming = diffMillis > 0L
 
-                    val elapsedSeconds = difference / secondsInMilli
+            binding.ivOptions.visibility = if (isUpcoming) View.VISIBLE else View.GONE
+            return if (isUpcoming) {
+                binding.countdownTimer.visibility = View.VISIBLE
+                binding.countdownTimer.text = formatRemainingTime(diffMillis)
+                true
+            } else {
+                binding.countdownTimer.visibility = View.VISIBLE
+                binding.countdownTimer.text = "Meeting ended"
+                false
+            }
+        }
 
-                    val countdownText = if (elapsedDays != 0L) {
-                        String.format(
-                            "%02dd: %02dh: %02dm",
-                            elapsedDays, elapsedHours, elapsedMinutes
-                        )
-                    } else {
-                        if (elapsedHours != 0L) {
-                            String.format(
-                                "%02dh: %02dm",
-                                elapsedHours, elapsedMinutes
-                            )
-                        } else {
-                            String.format(
-                                "%02dm: %02ds",
-                                elapsedMinutes, elapsedSeconds
-                            )
-                        }
-                    }
-                    binding.countdownTimer.text = countdownText
+        private fun extractInitials(name: String?): String {
+            val parts = name?.trim()?.split(" ")?.filter { it.isNotEmpty() }.orEmpty()
+            return when {
+                parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+                parts.size == 1 -> parts[0].first().uppercaseChar().toString()
+                else -> ""
+            }
+        }
+
+        private fun formatRemainingTime(diffMillis: Long): String {
+            val days = TimeUnit.MILLISECONDS.toDays(diffMillis)
+            val hours = TimeUnit.MILLISECONDS.toHours(diffMillis) % 24
+            val minutes = TimeUnit.MILLISECONDS.toMinutes(diffMillis) % 60
+            val seconds = TimeUnit.MILLISECONDS.toSeconds(diffMillis) % 60
+
+            return buildString {
+                append("Starts in ")
+                if (days > 0) {
+                    append("${days}d ${hours}h ${minutes}m")
                 } else {
-                    binding.countdownTimer.visibility = View.GONE
+                    if (hours > 0) append("${hours}h ")
+                    append("${minutes}m ${seconds}s")
                 }
             }
-            binding.appointmentDate.text = date
-            binding.appointmentTime.text = time
-            binding.organizationName.text = model.companyName
         }
     }
 }

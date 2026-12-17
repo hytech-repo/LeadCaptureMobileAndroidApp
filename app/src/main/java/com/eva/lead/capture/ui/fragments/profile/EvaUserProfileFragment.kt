@@ -17,16 +17,17 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
+import com.eva.lead.capture.data.remote.RetrofitClient
+import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaUserProfileBinding
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.ui.activities.EventHostActivity
-import com.eva.lead.capture.ui.activities.MainActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
-import com.eva.lead.capture.utils.DeviceInfoUtil
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.changeDrawableBgAndStroke
 import com.eva.lead.capture.utils.hasInternet
+import com.eva.lead.capture.utils.observe
 import com.eva.lead.capture.utils.showToast
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -57,12 +58,33 @@ class EvaUserProfileFragment :
 
     override fun startWorking(savedInstanceState: Bundle?) {
         (requireActivity() as EventHostActivity).showHideBottomNavBar(false)
+        this.initRepo()
         this.initView()
         this.setupToolbar()
         this.setupRecyclerView()
         this.setupInfoCard()
         this.setupListeners()
+        this.initObservers()
         this.fetchExhibitorFromDb()
+    }
+
+    private fun initRepo() {
+        val token = prefManager.get(AppConstants.USER_TOKEN, "")
+        RetrofitClient.setAuthTokenProvider { token }
+        viewModel.initRepo(AuthRepositoryImpl(RetrofitClient.apiService))
+    }
+
+    private fun initObservers() {
+        viewModel.apply {
+            observe(logout) {
+                hideProgressDialog()
+                clearLoginUserData()
+            }
+            observe(failure) {
+                hideProgressDialog()
+                mContext.showToast(it.exception.message ?: "Something went wrong", ToastType.ERROR)
+            }
+        }
     }
 
     private fun initView() {
@@ -186,33 +208,30 @@ class EvaUserProfileFragment :
         confirmationDialog.apply {
             onConfirmationListener = { isPrimaryBtnClicked ->
                 if (!isPrimaryBtnClicked) {
-                    showProgressDialog(false)
-                    dismiss()
-                    clearLoginUserData()
+                    performLogout()
                 }
                 dismiss()
             }
         }.show(requireActivity().supportFragmentManager, "EvaSignOutDialog")
     }
 
-    private fun clearLoginUserData() {
-        viewModel.clearAllData()
-        Handler(Looper.getMainLooper()).postDelayed({
-            prefManager.remove(AppConstants.USER_ID)
-            prefManager.remove(AppConstants.FIRST_NAME)
-            prefManager.remove(AppConstants.LAST_NAME)
-            prefManager.remove(AppConstants.LICENSE_CODE)
-            prefManager.remove(AppConstants.USER_EMAIL)
-            prefManager.remove(AppConstants.REFRESH_TOKEN)
-            hideProgressDialog()
-            navigateToMainActivity()
-        }, 3000)
+    private fun performLogout() {
+        if (!mContext.hasInternet()) {
+            mContext.showToast(R.string.internet_not_available, ToastType.ERROR)
+            return
+        }
+        showProgressDialog(false)
+        viewModel.logoutAttendee()
     }
 
-    private fun navigateToMainActivity() {
-        val intent = Intent(mContext, MainActivity::class.java)
-        mContext.startActivity(intent)
-        requireActivity().finishAffinity()
+    private fun clearLoginUserData() {
+        prefManager.remove(AppConstants.LICENSE_CODE)
+        prefManager.remove(AppConstants.LICENSE_ACTIVATED)
+        prefManager.remove(AppConstants.USER_TOKEN)
+        prefManager.remove(AppConstants.USER_NAME)
+        prefManager.remove(AppConstants.REFRESH_TOKEN)
+        prefManager.remove(AppConstants.TOKEN_EXPIRY)
+        clearDataAndMoveToLoginScreen()
     }
 
     private fun fetchExhibitorFromDb() {

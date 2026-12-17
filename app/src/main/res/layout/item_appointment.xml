@@ -111,17 +111,35 @@
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <!-- Location or Meeting Type -->
-        <TextView
-            android:id="@+id/location_or_meeting"
+        <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:drawableStart="@drawable/ic_location"
-            android:drawablePadding="7dp"
-            android:fontFamily="@font/sf_pro_regular"
-            android:text="Meeting room 1, InnoSoft HQ"
-            android:textColor="@color/light_grey"
-            android:textSize="14sp" />
+            android:layout_marginTop="10dp">
+
+            <TextView
+                android:id="@+id/location_or_meeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_location"
+                android:drawablePadding="7dp"
+                android:fontFamily="@font/sf_pro_regular"
+                android:layout_weight="1"
+                android:text="Meeting room 1, InnoSoft HQ"
+                android:textColor="@color/light_grey"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvSyncStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="@font/sf_pro_medium"
+                android:text="Not Uploaded yet"
+                android:textColor="@color/primary_color"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
 
         <!-- Countdown Timer -->
         <TextView

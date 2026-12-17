@@ -58,6 +58,8 @@ interface AppDbRepository {
 
     fun getAllApointments(): Flow<List<EvaLeadAppointment>?>
 
+    fun getAppointmentByLocalId(localId: String): Flow<EvaLeadAppointment?>
+
     suspend fun insertQuestionInfo(questionInfo: QuestionInfo): Long
 
     suspend fun updateQuestionInfo(questionInfo: QuestionInfo)

@@ -25,6 +25,8 @@ data class LeadSummary(
     val audioFilePath: String? = null,
     @ColumnInfo(name = "images")
     val imageFileNames: String? = null,
+    @ColumnInfo(name = "is_sync")
+    val isSync: Int = 1,
 )
 
 data class LeadTagCount(

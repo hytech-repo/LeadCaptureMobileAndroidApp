@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -90,6 +91,7 @@ class EvaLeadListAdapter(private val mContext: Context) :
 
             binding.dateText.text = model.timestamp?.convertIntoDate("dd MMM yyyy").orEmpty()
             binding.timeText.text = model.timestamp?.convertIntoDate("hh:mm a").orEmpty()
+            binding.tvSyncStatus.isVisible = model.isSync == 0
 
             binding.clMain.setOnClickListener {
                 onItemClickListener.invoke(model, position)

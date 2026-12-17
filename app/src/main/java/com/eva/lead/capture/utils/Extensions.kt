@@ -396,6 +396,16 @@ fun String.getStatusColor(): Int {
 //    }
 //}
 
+fun View.addBackgroundDrawable(
+    drawableRes: Int,
+    colorRes: Int,
+    strokeWidth: Int,
+    alpha: Int,
+) {
+    val drawable = this.context.changeDrawableBgAndStroke(drawableRes, colorRes, strokeWidth, alpha)
+    this.background = drawable
+}
+
 fun Context.changeDrawableBgAndStroke(
     drawableRes: Int,
     colorRes: Int,

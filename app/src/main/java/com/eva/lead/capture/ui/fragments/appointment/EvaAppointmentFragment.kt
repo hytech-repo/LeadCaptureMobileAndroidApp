@@ -15,7 +15,9 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
@@ -24,7 +26,6 @@ import com.eva.lead.capture.databinding.FragmentEvaAppointmentBinding
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.util.TimeZone
 
@@ -184,7 +185,7 @@ class EvaAppointmentFragment :
         position: Int
     ) {
         val bundle = Bundle()
-        bundle.putParcelable("appointment_detail", model)
+        bundle.putString("appointment_local_id", model.appointmentLocalId)
         findNavController().navigate(
             R.id.action_evaAppointmentFragment_to_evaAppointmentDetailFragment,
             bundle
@@ -229,12 +230,18 @@ class EvaAppointmentFragment :
 
     private fun fetchAppointmentList() {
         lifecycleScope.launch {
-            val appointmentList = viewModel.getAllApointments().firstOrNull()
-            if (!appointmentList.isNullOrEmpty()) {
-                binding.noAppointment.visibility = View.GONE
-                appointmentAdapter.setAppointmentList(appointmentList)
-            } else {
-                binding.noAppointment.visibility = View.VISIBLE
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.getAllApointments().collect { appointmentList ->
+                    if (!appointmentList.isNullOrEmpty()) {
+                        binding.noAppointment.visibility = View.GONE
+                        binding.rvAppointmentList.visibility = View.VISIBLE
+                        appointmentAdapter.setAppointmentList(appointmentList)
+                    } else {
+                        binding.noAppointment.visibility = View.VISIBLE
+                        binding.rvAppointmentList.visibility = View.GONE
+                        appointmentAdapter.setAppointmentList(emptyList())
+                    }
+                }
             }
         }
     }

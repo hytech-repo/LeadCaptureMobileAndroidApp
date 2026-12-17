@@ -67,6 +67,9 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
 
     override fun getAllApointments(): Flow<List<EvaLeadAppointment>?> = dao.getAllAppointments()
 
+    override fun getAppointmentByLocalId(localId: String): Flow<EvaLeadAppointment?> =
+        dao.getAppointmentByLocalId(localId)
+
     override suspend fun insertQuestionInfo(questionInfo: QuestionInfo): Long =
         dao.insertQuestionInfo(questionInfo)
 

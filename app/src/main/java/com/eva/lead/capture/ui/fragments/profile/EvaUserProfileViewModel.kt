@@ -1,12 +1,24 @@
 package com.eva.lead.capture.ui.fragments.profile
 
 import android.content.Context
+import androidx.lifecycle.LiveData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
+import com.eva.lead.capture.domain.repository.AuthRepository
 import com.eva.lead.capture.ui.base.BaseViewModel
+import com.eva.lead.capture.utils.SingleLiveEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
+
+    private lateinit var authRepo: AuthRepository
+
+    private val _logout = SingleLiveEvent<Any>()
+    val logout: LiveData<Any> = _logout
+
+    fun initRepo(authRepo: AuthRepository) {
+        this.authRepo = authRepo
+    }
 
     fun checkExhibitor(licenseCode: String): Flow<Exhibitor?> {
         return repositoryDb.getExhibitorByLicenseCode(licenseCode)
@@ -14,6 +26,12 @@ class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
     fun getLeadCount(): Flow<Int> {
         return repositoryDb.getLeadCount().distinctUntilChanged()
+    }
+
+    fun logoutAttendee() {
+        launchApi("logout", call = { authRepo.attendeeLogout() }) {
+            _logout.value = it ?: true
+        }
     }
 
 //    fun clearAllData() {

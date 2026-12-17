@@ -79,7 +79,7 @@ interface AppDao {
     @Query(
         """
         SELECT lead_localId, lead_unique_id, tag, first_name, last_name, email,
-               designation, company_name, timestamp, audio_fileId, images
+               designation, company_name, timestamp, audio_fileId, images, is_sync
         FROM lead_data
         ORDER BY id DESC
         """
@@ -92,7 +92,7 @@ interface AppDao {
     @Query(
         """
         SELECT lead_localId, lead_unique_id, tag, first_name, last_name, email,
-               designation, company_name, timestamp, audio_fileId, images
+               designation, company_name, timestamp, audio_fileId, images, is_sync
         FROM lead_data
         WHERE lead_localId = :leadLocalId
         LIMIT 1
@@ -120,6 +120,9 @@ interface AppDao {
 
     @Query("select * from appointments where isDelete='0' ORDER BY rowid DESC")
     fun getAllAppointments(): Flow<List<EvaLeadAppointment>?>
+
+    @Query("SELECT * FROM appointments WHERE appointment_localId = :localId LIMIT 1")
+    fun getAppointmentByLocalId(localId: String): Flow<EvaLeadAppointment?>
 
     @Query("SELECT * FROM appointments WHERE is_sync = 0 ORDER BY timestamp ASC")
     fun getUnsyncedAppointments(): Flow<List<EvaLeadAppointment>>

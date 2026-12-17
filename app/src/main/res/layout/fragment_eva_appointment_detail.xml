@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/screen_bg_color"
+    android:fitsSystemWindows="true"
     tools:context=".ui.fragments.appointmentdetail.EvaAppointmentDetailFragment">
 
     <include
@@ -143,9 +144,7 @@
             android:fontFamily="@font/sf_pro_regular"
             android:text="David John"
             android:textColor="@color/subheading_text_color"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/leadLabel" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/leadEmail"
@@ -155,9 +154,17 @@
             android:fontFamily="@font/sf_pro_regular"
             android:text="davidhohn@gmail.com"
             android:textColor="@color/subheading_text_color"
-            android:textSize="14sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/lead" />
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/leadCompany"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/sf_pro_regular"
+            android:text="Eva"
+            android:textColor="@color/subheading_text_color"
+            android:textSize="14sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
