@@ -3,6 +3,7 @@ package com.eva.lead.capture.ui.fragments.appointment
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
@@ -12,10 +13,13 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.databinding.FragmentEvaAppointmentBinding
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.ui.activities.EventHostActivity
@@ -61,12 +65,25 @@ class EvaAppointmentFragment :
     }
 
     private fun initToolbar() {
-        binding.incToolbar.llcbtn.visibility = View.VISIBLE
-        binding.incToolbar.tvTitle.text = mContext.getString(R.string.eva_appointment)
-        binding.incToolbar.ivBtnImage.visibility = View.GONE
-        binding.incToolbar.ivBack.visibility = View.GONE
-        binding.incToolbar.ivUserImage.visibility = View.VISIBLE
-        binding.incToolbar.tvBtnName.text = "Book Appointment"
+        binding.incToolbar.apply {
+            llcbtn.visibility = View.VISIBLE
+            tvTitle.text = mContext.getString(R.string.eva_appointment)
+            ivBtnImage.visibility = View.GONE
+            ivBack.visibility = View.GONE
+            profileImageCard.visibility = View.VISIBLE
+            tvBtnName.text = "Book Appointment"
+            val userName = prefManager.get(AppConstants.USER_NAME, "")
+            if (userName.isNotEmpty()) {
+                val uName = userName.split(" ")
+                val fLetter = uName[0].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                val lLetter = uName[1].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                tvProfile.text = "$fLetter$lLetter"
+            }
+
+            val color = ContextCompat.getColor(mContext, R.color.primary_color)
+            val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+            profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
+        }
     }
 
     private fun initRecyclerView() {
@@ -180,7 +197,7 @@ class EvaAppointmentFragment :
             bundle.putString("appointment_mode", "book")
             findNavController().navigate(R.id.action_evaAppointmentFragment_to_evaBookAppointmentFragment, bundle)
         }
-        binding.incToolbar.ivUserImage.setOnClickListener {
+        binding.incToolbar.profileImageCard.setOnClickListener {
             findNavController().navigate(R.id.action_evaAppointmentFragment_to_evaUserProfileFragment)
         }
     }

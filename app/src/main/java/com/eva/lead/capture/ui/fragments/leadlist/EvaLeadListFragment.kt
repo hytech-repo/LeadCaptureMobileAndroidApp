@@ -3,12 +3,15 @@ package com.eva.lead.capture.ui.fragments.leadlist
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.databinding.FragmentEvaLeadListBinding
 import com.eva.lead.capture.domain.model.LeadSummary
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
@@ -57,10 +61,24 @@ class EvaLeadListFragment :
     }
 
     private fun initView() {
-        binding.incToolbar.tvTitle.text = "Lead list"
-        binding.incToolbar.ivBack.visibility = View.GONE
-        binding.incToolbar.llcbtn.visibility = View.VISIBLE
-        binding.incToolbar.ivUserImage.visibility = View.VISIBLE
+        binding.incToolbar.apply {
+            tvTitle.text = "Lead list"
+            ivBack.visibility = View.GONE
+            llcbtn.visibility = View.VISIBLE
+            profileImageCard.visibility = View.VISIBLE
+
+            val userName = prefManager.get(AppConstants.USER_NAME, "")
+            if (userName.isNotEmpty()) {
+                val uName = userName.split(" ")
+                val fLetter = uName[0].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                val lLetter = uName[1].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                tvProfile.text = "$fLetter$lLetter"
+            }
+
+            val color = ContextCompat.getColor(mContext, R.color.primary_color)
+            val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+            profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
+        }
         this.initRecyclerView()
     }
 
@@ -149,7 +167,7 @@ class EvaLeadListFragment :
 //            filterListAccordingToTags()
 //        }
 
-        binding.incToolbar.ivUserImage.setOnClickListener {
+        binding.incToolbar.profileImageCard.setOnClickListener {
             findNavController().navigate(R.id.action_evaLeadListFragment_to_evaUserProfileFragment)
         }
     }

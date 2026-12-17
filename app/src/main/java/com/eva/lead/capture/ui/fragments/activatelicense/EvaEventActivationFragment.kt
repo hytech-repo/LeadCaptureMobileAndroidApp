@@ -137,9 +137,11 @@ class EvaEventActivationFragment :
 
     private fun saveDetailIntoDb(license: LicenseActivationData) {
         val session = license.session
+        val userName = "${license.staff?.firstName.orEmpty()} ${license.staff?.lastName.orEmpty()}"
         prefManager.put(AppConstants.LICENSE_CODE, license.license?.uniqueCode)
         prefManager.put(AppConstants.LICENSE_ACTIVATED, true)
         prefManager.put(AppConstants.USER_TOKEN, session?.accessToken)
+        prefManager.put(AppConstants.USER_NAME, userName)
         prefManager.put(AppConstants.TOKEN_EXPIRY, session?.expiresIn)
         prefManager.put(AppConstants.REFRESH_TOKEN, session?.refreshToken)
         RetrofitClient.setAuthTokenProvider { session?.accessToken }

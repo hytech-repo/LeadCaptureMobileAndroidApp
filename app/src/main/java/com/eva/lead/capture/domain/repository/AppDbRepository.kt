@@ -46,7 +46,11 @@ interface AppDbRepository {
 
     fun getLeadSummaries(): Flow<List<LeadSummary>>
 
+    suspend fun getLeadSummaryByLocalId(leadLocalId: String): LeadSummary?
+
     fun getUnsyncedLeads(): Flow<List<EvaLeadData>>
+
+    fun getUnsyncedAppointments(): Flow<List<EvaLeadAppointment>>
 
     suspend fun insertAppointment(appointment: EvaLeadAppointment): Long
 

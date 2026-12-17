@@ -131,7 +131,7 @@ fun EvaAppointmentDetail.toAppointmentEntity(): EvaLeadAppointment {
         notes = notes,
         status = status,
         cancelledAt = cancelledAt,
-        leadUniqueId = lead?.uniqueId,
+        leadId = lead?.uniqueId,
         assignedToStaffId = assignedTo?.staffId,
         assignedToName = assignedTo?.name,
         bookedByStaffId = bookedBy?.staffId,
@@ -197,4 +197,61 @@ private fun List<SavedQuestionAnswer>.toLeadAnswerRequestList(): List<LeadAnswer
             .ifBlank { null } ?: return@mapNotNull null
         LeadAnswer(questionId = questionId, text = answerText)
     }.ifEmpty { null }
+}
+
+fun EvaLeadAppointment.toCreateAppointmentRequest(
+    staffId: Int? = null,
+): EvaAppointmentDetail {
+    val normalizedType = normalizeMeetingType(appointmentMode)
+    val isVirtual = normalizedType == "virtual"
+
+    return EvaAppointmentDetail(
+        title = resolveAppointmentTitle(),
+        subject = subject?.ifBlank { null },
+        email = userEmail?.ifBlank { null },
+        startDate = appointmentDate?.ifBlank { null },
+        startTime = formatStartTime24Hour(appointmentTime),
+        durationMinutes = durationMinutes ?: 60,
+        meetingType = normalizedType,
+        meetingResource = if (isVirtual) normalizeMeetingResource(meetingResource) else null,
+        location = if (isVirtual) null else location?.ifBlank { null },
+        meetingLink = if (isVirtual) meetingLink?.ifBlank { null } else null,
+        notes = notes?.ifBlank { null },
+        assignedToStaffId = staffId ?: assignedToStaffId?.toIntOrNull(),
+    )
+}
+
+private fun EvaLeadAppointment.resolveAppointmentTitle(): String {
+    return title?.ifBlank { null }
+        ?: subject?.ifBlank { null }
+        ?: userName?.ifBlank { null }?.let { "Meeting with $it" }
+        ?: "Appointment"
+}
+
+private fun formatStartTime24Hour(rawTime: String?): String? {
+    val value = rawTime?.trim()?.ifBlank { null } ?: return null
+    val inputFormats = listOf("hh:mm a", "h:mm a", "HH:mm")
+    for (pattern in inputFormats) {
+        val parsed = runCatching {
+            SimpleDateFormat(pattern, Locale.US).parse(value)
+        }.getOrNull()
+        if (parsed != null) {
+            return SimpleDateFormat("HH:mm", Locale.US).format(parsed)
+        }
+    }
+    return value
+}
+
+private fun normalizeMeetingType(mode: String?): String {
+    return if (mode.equals("virtual", ignoreCase = true)) "virtual" else "in_person"
+}
+
+private fun normalizeMeetingResource(resource: String?): String? {
+    return when (resource?.trim()?.lowercase(Locale.US)) {
+        "zoom" -> "zoom"
+        "google meet", "google_meet" -> "google_meet"
+        "teams" -> "teams"
+        "other" -> "other"
+        else -> resource?.trim()?.ifBlank { null }
+    }
 }

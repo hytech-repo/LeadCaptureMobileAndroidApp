@@ -3,6 +3,8 @@ package com.eva.lead.capture.data.remote
 import com.eva.lead.capture.constants.NetworkConfig
 import com.eva.lead.capture.domain.model.AppConfigResponse
 import com.eva.lead.capture.domain.model.CredS3Response
+import com.eva.lead.capture.domain.model.EvaAppointmentDetail
+import com.eva.lead.capture.domain.model.EvaAppointmentItem
 import com.eva.lead.capture.domain.model.EvaAppointmentsData
 import com.eva.lead.capture.domain.model.EvaLeadsData
 import com.eva.lead.capture.domain.model.EvaLeadsDetail
@@ -55,7 +57,10 @@ interface ApiInterface {
     suspend fun getActiveSession(): ApiResponse<Any>
 
     @POST(NetworkConfig.API_LEAD_APPOINTMENT)
-    suspend fun leadAppointment(@Path("leadId") route: String): ApiResponse<Any>
+    suspend fun leadAppointment(
+        @Path("leadId") leadUniqueId: String,
+        @Body request: EvaAppointmentDetail
+    ): ApiResponse<EvaAppointmentItem>
 
     @GET(NetworkConfig.API_S3_CREDENTIALS)
     suspend fun getS3Credentials(): ApiResponse<CredS3Response>

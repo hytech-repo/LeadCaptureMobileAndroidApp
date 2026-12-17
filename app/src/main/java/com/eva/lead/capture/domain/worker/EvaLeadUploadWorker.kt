@@ -10,8 +10,11 @@ import com.eva.lead.capture.data.local.PrefManagerImpl
 import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.domain.mapper.toAddLeadRequest
+import com.eva.lead.capture.domain.mapper.toCreateAppointmentRequest
+import com.eva.lead.capture.domain.model.EvaAppointmentDetail
 import com.eva.lead.capture.domain.model.EvaLeadsDetail
 import com.eva.lead.capture.domain.model.LeadRecording
+import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.utils.AppLogger
 import com.eva.lead.capture.utils.FileUtils
@@ -27,6 +30,7 @@ class EvaLeadUploadWorker(
 
     private val authRepo = AuthRepositoryImpl(RetrofitClient.apiService)
     private val appDatabase = AppDatabase.getInstance(mContext)
+    private val dao = appDatabase.appDao()
     private val prefManager = PrefManagerImpl(mContext)
     private val s3Manager = S3Manager.getInstance(mContext)
     private val log = AppLogger(mContext)
@@ -39,12 +43,26 @@ class EvaLeadUploadWorker(
             prefManager.get(AppConstants.USER_TOKEN, "")
         }
 
-        val unsyncedLeads = appDatabase.appDao().getUnsyncedLeads().firstOrNull().orEmpty()
-        if (unsyncedLeads.isEmpty()) return Result.success()
+        // 1. Always upload unsynced leads first so they receive lead_unique_id from server
+        val leadFailure = uploadPendingLeads(token)
+
+        // 2. Upload unsynced appointments once their lead_unique_id is resolved
+        val appointmentNeedsRetry = uploadPendingAppointments()
+
+        return if (leadFailure || appointmentNeedsRetry) {
+            Result.retry()
+        } else {
+            Result.success()
+        }
+    }
+
+    private suspend fun uploadPendingLeads(token: String): Boolean {
+        val unsyncedLeads = dao.getUnsyncedLeads().firstOrNull().orEmpty()
+        if (unsyncedLeads.isEmpty()) return false
 
         if (!ensureS3Configured(token)) {
             log.d("LeadUploadWorker", "S3 configuration failed, retrying later")
-            return Result.retry()
+            return true
         }
 
         var hasFailure = false
@@ -53,8 +71,87 @@ class EvaLeadUploadWorker(
                 hasFailure = true
             }
         }
+        return hasFailure
+    }
 
-        return if (hasFailure) Result.retry() else Result.success()
+    private suspend fun uploadPendingAppointments(): Boolean {
+        val unsyncedAppointments = dao.getUnsyncedAppointmentsList()
+        if (unsyncedAppointments.isEmpty()) return false
+
+        val staffId = resolveAssignedStaffId()
+        var needsRetry = false
+        for (appointment in unsyncedAppointments) {
+            val leadUniqueId = resolveServerLeadUniqueId(appointment)
+            if (leadUniqueId == null) {
+                // Lead is not synced yet; wait until lead_unique_id is saved in lead_data
+                needsRetry = true
+                continue
+            }
+            if (!uploadSingleAppointment(appointment, leadUniqueId, staffId)) {
+                needsRetry = true
+            }
+        }
+        return needsRetry
+    }
+
+    private suspend fun resolveServerLeadUniqueId(appointment: EvaLeadAppointment): String? {
+        val storedLeadId = appointment.leadId?.takeIf { it.isNotBlank() } ?: return null
+        val leadByLocalId = dao.getLeadSummaryByLocalId(storedLeadId)
+        if (leadByLocalId != null) {
+            val uniqueId = leadByLocalId.leadUniqueId?.takeIf { it.isNotBlank() } ?: return null
+            if (uniqueId != storedLeadId) {
+                appointment.leadId = uniqueId
+                dao.updateAppoinment(appointment)
+            }
+            return uniqueId
+        }
+        return if (dao.existsLeadWithUniqueId(storedLeadId) > 0) storedLeadId else null
+    }
+
+    private suspend fun resolveAssignedStaffId(): Int? {
+        val licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
+        if (licenseCode.isBlank()) return null
+        return dao.getExhibitorByLicenseCode(licenseCode).firstOrNull()?.userId
+    }
+
+    private suspend fun uploadSingleAppointment(
+        appointment: EvaLeadAppointment,
+        leadUniqueId: String,
+        staffId: Int?,
+    ): Boolean {
+        val request = appointment.toCreateAppointmentRequest(staffId)
+
+        return when (val result = authRepo.createLeadAppointment(leadUniqueId, request)) {
+            is ResultWrapper.Success -> {
+                markAppointmentAsSynced(appointment, result.data?.appointment)
+                true
+            }
+            is ResultWrapper.Error -> {
+                log.d(
+                    "LeadUploadWorker",
+                    "Appointment upload failed for ${appointment.appointmentLocalId}: ${result.exception.message}"
+                )
+                false
+            }
+            else -> false
+        }
+    }
+
+    private suspend fun markAppointmentAsSynced(
+        appointment: EvaLeadAppointment,
+        serverAppointment: EvaAppointmentDetail?,
+    ) {
+        appointment.appointmentId = serverAppointment?.id ?: appointment.appointmentId
+        appointment.serverId = serverAppointment?.uniqueId?.takeIf { it.isNotBlank() } ?: appointment.serverId
+        appointment.status = serverAppointment?.status ?: appointment.status
+        appointment.assignedToStaffId = serverAppointment?.assignedTo?.staffId ?: appointment.assignedToStaffId
+        appointment.assignedToName = serverAppointment?.assignedTo?.name ?: appointment.assignedToName
+        appointment.isSync = 1
+        dao.updateAppoinment(appointment)
+        log.d(
+            "LeadUploadWorker",
+            "Appointment synced: localId=${appointment.appointmentLocalId}, serverId=${appointment.serverId}"
+        )
     }
 
     private suspend fun ensureS3Configured(token: String): Boolean {
@@ -157,7 +254,7 @@ class EvaLeadUploadWorker(
     }
 
     private suspend fun resolveAudioDurationSeconds(audioFile: File): Int {
-        val dbDuration = appDatabase.appDao().getRecordingByFilePath(audioFile.absolutePath)?.duration
+        val dbDuration = dao.getRecordingByFilePath(audioFile.absolutePath)?.duration
         if (dbDuration != null && dbDuration > 0L) return dbDuration.toInt()
 
         return runCatching {
@@ -175,9 +272,13 @@ class EvaLeadUploadWorker(
 
     private suspend fun markLeadAsSynced(lead: EvaLeadData, serverLead: EvaLeadsDetail?) {
         lead.leadId = serverLead?.id ?: lead.leadId
-        lead.leadUniqueId = serverLead?.uniqueId?.takeIf { it.isNotBlank() } ?: lead.leadUniqueId
+        val syncedUniqueId = serverLead?.uniqueId?.takeIf { it.isNotBlank() }
+        if (syncedUniqueId != null) {
+            lead.leadUniqueId = syncedUniqueId
+            dao.updateAppointmentsLeadId(lead.leadLocalId, syncedUniqueId)
+        }
         lead.isSync = 1
-        appDatabase.appDao().updateLead(lead)
+        dao.updateLead(lead)
         log.d("LeadUploadWorker", "Lead synced: localId=${lead.leadLocalId}, uniqueId=${lead.leadUniqueId}")
     }
 }

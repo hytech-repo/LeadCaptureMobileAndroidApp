@@ -75,6 +75,9 @@ data class EvaAppointmentDetail(
 
     @SerializedName("booked_by")
     var bookedBy: AppointmentStaff? = null,
+
+    @SerializedName("assigned_to_staff_id")
+    var assignedToStaffId: Int? = null,
 )
 
 data class AppointmentLead(

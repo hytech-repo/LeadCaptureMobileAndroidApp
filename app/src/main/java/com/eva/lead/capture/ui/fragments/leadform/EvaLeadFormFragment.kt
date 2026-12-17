@@ -679,9 +679,10 @@ class EvaLeadFormFragment :
             textSize = 14f
             isChecked = checked
             setTypeface(fontRegular, Typeface.NORMAL)
-            buttonTintList = ColorStateList.valueOf(subheadingColor)
+            buttonDrawable = ContextCompat.getDrawable(mContext, R.drawable.checkbox_color_selector)
+//            buttonTintList = ColorStateList.valueOf(subheadingColor)
             setTextColor(subheadingColor)
-            setPadding(0, verticalPaddingPx, 0, verticalPaddingPx)
+            setPadding(10, verticalPaddingPx, 0, verticalPaddingPx)
         }
     }
 

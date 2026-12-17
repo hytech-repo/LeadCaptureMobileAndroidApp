@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.IBinder
 import android.view.LayoutInflater
@@ -13,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -120,6 +122,20 @@ class EvaAddLeadFragment :
     private fun initView() {
         binding.incToolbar.tvTitle.text = "Add Lead"
         licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
+
+        binding.incToolbar.apply {
+            val userName = prefManager.get(AppConstants.USER_NAME, "")
+            if (userName.isNotEmpty()) {
+                val uName = userName.split(" ")
+                val fLetter = uName[0].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                val lLetter = uName[1].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                tvProfile.text = "$fLetter$lLetter"
+            }
+
+            val color = ContextCompat.getColor(mContext, R.color.primary_color)
+            val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+            profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
+        }
     }
 
     private fun initListener() {
@@ -168,7 +184,7 @@ class EvaAddLeadFragment :
             updatePlayPauseButton()
         }
 
-        binding.incToolbar.ivUserImage.setOnClickListener {
+        binding.incToolbar.profileImageCard.setOnClickListener {
             findNavController().navigate(R.id.action_evaAddLeadFragment_to_evaUserProfileFragment)
         }
     }

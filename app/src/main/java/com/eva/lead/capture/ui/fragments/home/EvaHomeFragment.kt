@@ -85,6 +85,20 @@ class EvaHomeFragment :
     private fun initView() {
         binding.incToolbar.tvTitle.text = "Home"
         licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
+
+        binding.incToolbar.apply {
+            val userName = prefManager.get(AppConstants.USER_NAME, "")
+            if (userName.isNotEmpty()) {
+                val uName = userName.split(" ")
+                val fLetter = uName[0].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                val lLetter = uName[1].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                tvProfile.text = "$fLetter$lLetter"
+            }
+
+            val color = ContextCompat.getColor(mContext, R.color.primary_color)
+            val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+            profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
+        }
     }
 
     private fun initListener() {
@@ -93,7 +107,7 @@ class EvaHomeFragment :
             findNavController().navigate(R.id.action_homeFragment_to_evaLeadListFragment)
 //            }
         }
-        binding.incToolbar.ivUserImage.setOnClickListener {
+        binding.incToolbar.profileImageCard.setOnClickListener {
             findNavController().navigate(R.id.action_homeFragment_to_evaUserProfileFragment)
         }
     }

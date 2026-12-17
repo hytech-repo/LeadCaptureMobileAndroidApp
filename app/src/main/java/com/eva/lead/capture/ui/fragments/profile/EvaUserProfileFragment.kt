@@ -2,6 +2,7 @@ package com.eva.lead.capture.ui.fragments.profile
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -10,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -55,11 +57,18 @@ class EvaUserProfileFragment :
 
     override fun startWorking(savedInstanceState: Bundle?) {
         (requireActivity() as EventHostActivity).showHideBottomNavBar(false)
+        this.initView()
         this.setupToolbar()
         this.setupRecyclerView()
         this.setupInfoCard()
         this.setupListeners()
         this.fetchExhibitorFromDb()
+    }
+
+    private fun initView() {
+        val color = ContextCompat.getColor(mContext, R.color.primary_color)
+        val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+        binding.incUserInfo.profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
     }
 
     private fun setupToolbar() {
@@ -239,7 +248,7 @@ class EvaUserProfileFragment :
             tvProfile.text = "$fLetter$lLetter"
             tvUserName.text = "${exhibitor.userFirstName.orEmpty()} ${exhibitor.userLastName.orEmpty()}"
             tvEmail.text = exhibitor.userEmail
-            tvDeviceDetail.text = "${Build.MANUFACTURER} \u2022 License  \u2022 \u2022  ${exhibitor.licenseLast4}"
+            tvDeviceDetail.text = "${Build.MANUFACTURER} \u2022   License  \u2022\u2022${exhibitor.licenseLast4}"
         }
     }
 

@@ -89,11 +89,25 @@ interface AppDao {
     @Query("SELECT * FROM lead_data where lead_id = :leadId")
     fun getLeadById(leadId: String): Flow<EvaLeadData?>
 
+    @Query(
+        """
+        SELECT lead_localId, lead_unique_id, tag, first_name, last_name, email,
+               designation, company_name, timestamp, audio_fileId, images
+        FROM lead_data
+        WHERE lead_localId = :leadLocalId
+        LIMIT 1
+        """
+    )
+    suspend fun getLeadSummaryByLocalId(leadLocalId: String): LeadSummary?
+
     @Query("SELECT * FROM lead_data WHERE lead_localId = :leadLocalId LIMIT 1")
     fun getLeadByLocalId(leadLocalId: String): Flow<EvaLeadData?>
 
     @Query("SELECT * FROM lead_data WHERE is_sync = 0 ORDER BY timestamp ASC")
     fun getUnsyncedLeads(): Flow<List<EvaLeadData>>
+
+    @Query("SELECT COUNT(*) FROM lead_data WHERE lead_unique_id = :uniqueId")
+    suspend fun existsLeadWithUniqueId(uniqueId: String): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAppointment(appointment: EvaLeadAppointment): Long
@@ -106,6 +120,15 @@ interface AppDao {
 
     @Query("select * from appointments where isDelete='0' ORDER BY rowid DESC")
     fun getAllAppointments(): Flow<List<EvaLeadAppointment>?>
+
+    @Query("SELECT * FROM appointments WHERE is_sync = 0 ORDER BY timestamp ASC")
+    fun getUnsyncedAppointments(): Flow<List<EvaLeadAppointment>>
+
+    @Query("SELECT * FROM appointments WHERE is_sync = 0 ORDER BY timestamp ASC")
+    suspend fun getUnsyncedAppointmentsList(): List<EvaLeadAppointment>
+
+    @Query("UPDATE appointments SET lead_id = :leadUniqueId WHERE lead_id = :leadLocalId")
+    suspend fun updateAppointmentsLeadId(leadLocalId: String, leadUniqueId: String)
 
     @Update
     suspend fun updateQuestionInfo(questionInfo: QuestionInfo)

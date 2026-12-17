@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    xmlns:tools="http://schemas.android.com/tools"
     app:cardBackgroundColor="@color/white">
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -45,6 +46,7 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_rounded_primary_stroke"
             android:gravity="center"
+            android:layout_marginEnd="8dp"
             android:paddingHorizontal="25dp"
             android:paddingVertical="5dp"
             android:visibility="gone">
@@ -86,14 +88,34 @@
             android:textSize="13sp"
             android:visibility="gone" />
 
-        <de.hdodenhof.circleimageview.CircleImageView
-            android:id="@+id/ivUserImage"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="5dp"
-            android:contentDescription="Profile"
-            android:src="@drawable/ic_user_placeholder"
-            android:visibility="gone" />
+        <RelativeLayout
+            android:id="@+id/profileImageCard"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:background="@drawable/ic_circle"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/tvProfile"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@color/primary_color"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="JM" />
+
+        </RelativeLayout>
+
+<!--        <de.hdodenhof.circleimageview.CircleImageView-->
+<!--            android:id="@+id/ivUserImage"-->
+<!--            android:layout_width="32dp"-->
+<!--            android:layout_height="32dp"-->
+<!--            android:layout_marginStart="5dp"-->
+<!--            android:contentDescription="Profile"-->
+<!--            android:src="@drawable/ic_user_placeholder"-->
+<!--            android:visibility="gone" />-->
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

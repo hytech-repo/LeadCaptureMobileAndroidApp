@@ -10,12 +10,11 @@
     android:paddingHorizontal="10dp"
     android:paddingVertical="10dp">
 
-    <androidx.cardview.widget.CardView
+    <RelativeLayout
         android:id="@+id/profileImageCard"
         android:layout_width="60dp"
         android:layout_height="60dp"
-        app:cardCornerRadius="50dp"
-        app:cardElevation="5dp"
+        android:background="@drawable/ic_circle"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -23,15 +22,36 @@
             android:id="@+id/tvProfile"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/primary_color"
-            android:fontFamily="@font/sf_pro_medium"
             android:gravity="center"
-            android:textColor="@color/screen_bg_color"
+            android:textColor="@color/primary_color"
             android:textSize="21sp"
             android:textStyle="bold"
             tools:text="JM" />
 
-    </androidx.cardview.widget.CardView>
+    </RelativeLayout>
+
+<!--    <androidx.cardview.widget.CardView-->
+<!--        android:id="@+id/profileImageCard"-->
+<!--        android:layout_width="60dp"-->
+<!--        android:layout_height="60dp"-->
+<!--        app:cardCornerRadius="50dp"-->
+<!--        app:cardElevation="5dp"-->
+<!--        app:layout_constraintStart_toStartOf="parent"-->
+<!--        app:layout_constraintTop_toTopOf="parent">-->
+
+<!--        <TextView-->
+<!--            android:id="@+id/tvProfile"-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="match_parent"-->
+<!--            android:background="@color/primary_color"-->
+<!--            android:fontFamily="@font/sf_pro_medium"-->
+<!--            android:gravity="center"-->
+<!--            android:textColor="@color/screen_bg_color"-->
+<!--            android:textSize="21sp"-->
+<!--            android:textStyle="bold"-->
+<!--            tools:text="JM" />-->
+
+<!--    </androidx.cardview.widget.CardView>-->
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/llcUserNameBox"

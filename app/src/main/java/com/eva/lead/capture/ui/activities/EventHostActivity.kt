@@ -42,13 +42,24 @@ class EventHostActivity : BaseActivity() {
         val repository = AppDbRepositoryImpl(AppDatabase.getInstance(this))
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                repository.getUnsyncedLeads()
-                    .distinctUntilChanged()
-                    .collect { unsyncedLeads ->
-                        if (unsyncedLeads.isNotEmpty()) {
-                            startLeadUploadWorker()
+                launch {
+                    repository.getUnsyncedLeads()
+                        .distinctUntilChanged()
+                        .collect { unsyncedLeads ->
+                            if (unsyncedLeads.isNotEmpty()) {
+                                startLeadUploadWorker()
+                            }
                         }
-                    }
+                }
+                launch {
+                    repository.getUnsyncedAppointments()
+                        .distinctUntilChanged()
+                        .collect { unsyncedAppointments ->
+                            if (unsyncedAppointments.isNotEmpty()) {
+                                startLeadUploadWorker()
+                            }
+                        }
+                }
             }
         }
     }

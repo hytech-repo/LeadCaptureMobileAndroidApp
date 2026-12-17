@@ -160,6 +160,7 @@ abstract class BaseFragment<VB : ViewBinding, VM : BaseViewModel>(
         prefManager.remove(AppConstants.LICENSE_CODE)
         prefManager.remove(AppConstants.LICENSE_ACTIVATED)
         prefManager.remove(AppConstants.USER_TOKEN)
+        prefManager.remove(AppConstants.USER_NAME)
         prefManager.remove(AppConstants.REFRESH_TOKEN)
         prefManager.remove(AppConstants.TOKEN_EXPIRY)
         val intent = Intent(mContext, MainActivity::class.java)

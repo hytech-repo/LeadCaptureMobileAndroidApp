@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,27 +16,37 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.eva.lead.capture.R
+import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.databinding.FragmentEvaBookAppointmentBinding
+import com.eva.lead.capture.domain.model.LeadSummary
 import com.eva.lead.capture.domain.model.entity.EvaLeadAppointment
 import com.eva.lead.capture.domain.model.entity.EvaLeadData
+import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.services.EvaRecordAudioService
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
+import com.eva.lead.capture.ui.fragments.camera.CapturedBusinessCardData
+import com.eva.lead.capture.utils.DeviceInfoUtil
 import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.showToast
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 class EvaBookAppointmentFragment :
@@ -46,6 +57,8 @@ class EvaBookAppointmentFragment :
     private lateinit var lastGeneratedDate: LocalDate
     private var isLoading = false
     private var leadDetail: EvaLeadData? = null
+    private var selectedLeadSummary: LeadSummary? = null
+    private var currentExhibitor: Exhibitor? = null
     private var reScheduleAppoinment: EvaLeadAppointment? = null
     private var recordService: EvaRecordAudioService? = null
 
@@ -84,8 +97,17 @@ class EvaBookAppointmentFragment :
         this.initBundle()
         this.initView()
         this.initListener()
+        this.loadCurrentExhibitor()
         this.loadLeadList()
         this.loadInitialDates()
+    }
+
+    private fun loadCurrentExhibitor() {
+        val licenseCode = prefManager.get(AppConstants.LICENSE_CODE, "")
+        if (licenseCode.isBlank()) return
+        lifecycleScope.launch {
+            currentExhibitor = viewModel.getExhibitorByLicenseCode(licenseCode).firstOrNull()
+        }
     }
 
     override fun onStart() {
@@ -128,48 +150,49 @@ class EvaBookAppointmentFragment :
 
     private fun loadLeadList() {
         lifecycleScope.launch {
-            val leads = viewModel.getLeadList().firstOrNull()
-            if (leads != null) {
+            val leads = viewModel.getLeadSummaries().firstOrNull().orEmpty()
+            if (leads.isNotEmpty()) {
                 loadAdapterIntoLeadList(leads)
             }
         }
     }
 
-    private fun loadAdapterIntoLeadList(leadList: List<EvaLeadData>) {
-        val leadsName = leadList.map { "${it.firstName} ${it.lastName}" }
-        val leadAdapter = ArrayAdapter<String>(
+    private fun loadAdapterIntoLeadList(leadList: List<LeadSummary>) {
+        val leadsName = leadList.map { "${it.firstName.orEmpty()} ${it.lastName.orEmpty()}".trim() }
+        val leadsNameWithCompany = leadList.map { "${it.firstName.orEmpty()} ${it.lastName.orEmpty()} (${it.companyName})".trim() }
+        val leadAdapter = ArrayAdapter(
             mContext,
             R.layout.dropdown_text_item,
-            leadsName.toMutableList()
+            leadsNameWithCompany.toMutableList()
         )
         binding.actvLeadDropDown.apply {
             setOnItemClickListener { _, _, position, _ ->
                 selectedLeadUserName = leadsName[position]
-                leadDetail = leadList[position]
-//                if (!leadDetail?.companyName.isNullOrEmpty()) {
-//                    binding.llcCompany.visibility = View.GONE
-//                }
-                binding.etEmail.setText(leadDetail?.email?:"")
-                binding.etCompanyName.setText(leadDetail?.companyName?: "")
-//                onItemSelected(leadList[position])
+                fetchAndBindLeadByLocalId(leadList[position].leadLocalId)
             }
             setAdapter(leadAdapter)
         }
     }
 
+    private fun fetchAndBindLeadByLocalId(leadLocalId: String) {
+        lifecycleScope.launch {
+            val summary = viewModel.getLeadSummaryByLocalId(leadLocalId) ?: return@launch
+            selectedLeadSummary = summary
+            selectedLeadUserName = "${summary.firstName.orEmpty()} ${summary.lastName.orEmpty()}".trim()
+            binding.etEmail.setText(summary.email.orEmpty())
+            binding.etCompanyName.setText(summary.companyName.orEmpty())
+        }
+    }
+
     private fun initBundle() {
         if (arguments != null) {
-            leadDetail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                arguments!!.getParcelable("lead_detail", EvaLeadData::class.java)
-            } else {
-                arguments!!.getParcelable("lead_detail")
-            }
-            reScheduleAppoinment = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                arguments!!.getParcelable("appointment_detail", EvaLeadAppointment::class.java)
-            } else {
-                arguments!!.getParcelable("appointment_detail")
-            }
+            leadDetail = BundleCompat.getParcelable(arguments!!, "lead_detail", EvaLeadData::class.java)
+            reScheduleAppoinment = BundleCompat.getParcelable(arguments!!, "appointment_detail", EvaLeadAppointment::class.java)
             appoinmentMode = arguments!!.getString("appointment_mode", "")
+//            val argLeadLocalId = arguments!!.getString("lead_local_id").orEmpty()
+//            if (leadDetail == null && argLeadLocalId.isNotBlank()) {
+//                fetchAndBindLeadByLocalId(argLeadLocalId)
+//            }
         }
     }
 
@@ -208,7 +231,20 @@ class EvaBookAppointmentFragment :
     }
 
     private fun initToolbar() {
-        binding.incToolbar.tvTitle.text = "Book Appointment"
+        binding.incToolbar.apply {
+            tvTitle.text = "Book Appointment"
+            val userName = prefManager.get(AppConstants.USER_NAME, "")
+            if (userName.isNotEmpty()) {
+                val uName = userName.split(" ")
+                val fLetter = uName[0].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                val lLetter = uName[1].firstOrNull()?.uppercaseChar()?.toString()?: ""
+                tvProfile.text = "$fLetter$lLetter"
+            }
+
+            val color = ContextCompat.getColor(mContext, R.color.primary_color)
+            val alphaColor = ColorUtils.setAlphaComponent(color, 15)
+            profileImageCard.backgroundTintList = ColorStateList.valueOf(alphaColor)
+        }
     }
 
     override fun onResume() {
@@ -348,10 +384,10 @@ class EvaBookAppointmentFragment :
     }
 
     private fun restoreMeetingPlatform(resource: String?) {
-        val radioId = when {
-            resource.equals("Google Meet", ignoreCase = true) -> R.id.rbGoogleMeet
-            resource.equals("Teams", ignoreCase = true) -> R.id.rbTeams
-            resource.equals("Other", ignoreCase = true) -> R.id.rbOther
+        val radioId = when (resource?.trim()?.lowercase()) {
+            "google meet", "google_meet" -> R.id.rbGoogleMeet
+            "teams" -> R.id.rbTeams
+            "other" -> R.id.rbOther
             else -> R.id.rbZoom
         }
         binding.rgMeetingPlatform.check(radioId)
@@ -379,65 +415,130 @@ class EvaBookAppointmentFragment :
     }
 
     private fun saveAppointmentIntoDb() {
+        val appointment = buildAppointmentEntity()
+        val leadToSave = prepareLeadIfFromLeadFlow()
+
+        viewModel.saveLeadAndAppointment(leadToSave, appointment) {
+            mContext.showToast(R.string.eva_appointment_success, ToastType.SUCCESS)
+            findNavController().popBackStack()
+        }
+    }
+
+    private fun buildAppointmentEntity(): EvaLeadAppointment {
         val isInPerson = binding.rbInPerson.isChecked
-        val appointment = EvaLeadAppointment()
-        appointment.appointmentLocalId = reScheduleAppoinment?.appointmentLocalId?.takeIf { it.isNotBlank() }
-            ?: UUID.randomUUID().toString()
-        appointment.serverId = reScheduleAppoinment?.serverId
-        appointment.appointmentId = reScheduleAppoinment?.appointmentId
-        appointment.leadUniqueId = leadDetail?.leadUniqueId ?: reScheduleAppoinment?.leadUniqueId
-        appointment.isSync = 0
-        appointment.userName = selectedLeadUserName
-        appointment.userEmail = binding.etEmail.text.toString()
-        appointment.appointmentMode = if (isInPerson) "person" else "virtual"
-        appointment.subject = binding.etSubject.text.toString()
-        appointment.appointmentDate = selectedDate?.fullDate
-        appointment.appointmentTime = selectedTimeSlot
-        if (isInPerson) {
-            appointment.location = binding.etLocation.text.toString()
-            appointment.meetingResource = null
-            appointment.meetingLink = null
-        } else {
-            appointment.location = null
-            appointment.meetingResource = selectedMeetingPlatformOption().label
-            appointment.meetingLink = binding.etMeetingLink.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-        }
-        if (!leadDetail?.companyName.isNullOrEmpty()) {
-            appointment.companyName = leadDetail?.companyName
-        } else {
-            appointment.companyName = binding.etCompanyName.text.toString()
-        }
-        if (leadDetail != null) {
-            val fullName = "${leadDetail?.firstName} ${leadDetail?.lastName}"
-            appointment.userName = fullName
-        }
+        val duration = reScheduleAppoinment?.durationMinutes ?: slotGap
+        val startTimestamp = parseSelectedStartTimestamp()
+        val leadName = resolveLeadFullName()
+        val subjectText = binding.etSubject.text?.toString()?.trim().orEmpty()
 
+        return EvaLeadAppointment(
+            appointmentLocalId = reScheduleAppoinment?.appointmentLocalId?.takeIf { it.isNotBlank() }
+                ?: UUID.randomUUID().toString(),
+            serverId = reScheduleAppoinment?.serverId,
+            appointmentId = reScheduleAppoinment?.appointmentId,
+            leadId = resolveAppointmentLeadId(),
+            userName = leadName,
+            userEmail = binding.etEmail.text?.toString()?.trim().orEmpty(),
+            companyName = resolveCompanyName(),
+            appointmentDate = selectedDate?.fullDate,
+            appointmentTime = formatSlotTo24Hour(selectedTimeSlot),
+            title = if (leadName.isNotBlank()) "Meeting with $leadName" else subjectText.ifBlank { "Appointment" },
+            subject = subjectText,
+            appointmentMode = if (isInPerson) "in_person" else "virtual",
+            timestamp = startTimestamp,
+            endAt = formatEndAtUtc(startTimestamp, duration),
+            durationMinutes = duration,
+            timezone = TimeZone.getDefault().id,
+            location = if (isInPerson) binding.etLocation.text?.toString()?.trim() else null,
+            meetingResource = if (isInPerson) null else selectedMeetingPlatformOption().label,
+            meetingLink = if (isInPerson) null else binding.etMeetingLink.text?.toString()?.trim()?.takeIf { it.isNotEmpty() },
+            bookedByStaffId = currentExhibitor?.userUniqueId,
+            bookedByName = resolveExhibitorFullName(),
+            bookedByDeviceName = DeviceInfoUtil.getDeviceName(),
+            assignedToStaffId = currentExhibitor?.userUniqueId,
+            assignedToName = resolveExhibitorFullName(),
+            isSync = 0,
+        )
+    }
+
+    private fun resolveAppointmentLeadId(): String? {
+        return leadDetail?.leadUniqueId?.takeIf { it.isNotBlank() }
+            ?: selectedLeadSummary?.leadUniqueId?.takeIf { it.isNotBlank() }
+            ?: leadDetail?.leadLocalId?.takeIf { it.isNotBlank() }
+            ?: selectedLeadSummary?.leadLocalId?.takeIf { it.isNotBlank() }
+            ?: reScheduleAppoinment?.leadId?.takeIf { it.isNotBlank() }
+    }
+
+    private fun resolveLeadFullName(): String {
+        val fromLead = leadDetail?.let { "${it.firstName.orEmpty()} ${it.lastName.orEmpty()}".trim() }
+            ?: selectedLeadSummary?.let { "${it.firstName.orEmpty()} ${it.lastName.orEmpty()}".trim() }
+        return fromLead?.takeIf { it.isNotBlank() }
+            ?: selectedLeadUserName.takeIf { it.isNotBlank() }
+            ?: reScheduleAppoinment?.userName.orEmpty()
+    }
+
+    private fun resolveCompanyName(): String {
+        return leadDetail?.companyName?.takeIf { it.isNotBlank() }
+            ?: selectedLeadSummary?.companyName?.takeIf { it.isNotBlank() }
+            ?: binding.etCompanyName.text?.toString()?.trim().orEmpty()
+    }
+
+    private fun resolveExhibitorFullName(): String? {
+        return currentExhibitor?.let {
+            "${it.userFirstName.orEmpty()} ${it.userLastName.orEmpty()}".trim().ifBlank { null }
+        }
+    }
+
+    private fun parseSelectedStartTimestamp(): Long {
         val fullDateTimeString = "${selectedDate?.fullDate} $selectedTimeSlot"
-        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a")
-        val localDateTime = LocalDateTime.parse(fullDateTimeString, formatter)
-        appointment.timestamp = localDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val formatter = SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.US).apply {
+            timeZone = TimeZone.getDefault()
+        }
+        return runCatching { formatter.parse(fullDateTimeString)?.time }
+            .getOrNull() ?: System.currentTimeMillis()
+    }
 
-        if (appoinmentMode == "from_lead") {
-            val audioFile = recordService?.stopRecording()
-            val lead = leadDetail
-            if (audioFile != null && lead != null) {
+    private fun formatSlotTo24Hour(slot: String): String {
+        return runCatching {
+            val input = SimpleDateFormat("hh:mm a", Locale.US)
+            val output = SimpleDateFormat("HH:mm", Locale.US)
+            val parsed = input.parse(slot.trim()) ?: return slot
+            output.format(parsed)
+        }.getOrDefault(slot)
+    }
+
+    private fun formatEndAtUtc(startTimestamp: Long, durationMinutes: Int): String {
+        val endMillis = startTimestamp + durationMinutes * 60_000L
+        val utcFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        return utcFormat.format(Date(endMillis))
+    }
+
+    private fun prepareLeadIfFromLeadFlow(): EvaLeadData? {
+        if (appoinmentMode != "from_lead") return null
+        val audioFile = recordService?.stopRecording()
+        return leadDetail?.also { lead ->
+            if (audioFile != null) {
                 val movedAudio = FileUtils.moveFileToLeadFolder(mContext, audioFile, lead.leadLocalId)
                 lead.audioFilePath = movedAudio.name
                 recordService?.saveRecordingIntoDb(movedAudio, "lead")
             }
-            lead?.let {
-                viewModel.saveLeadData(it)
-            }
-        }
-        viewModel.saveAppointment(appointment) {
-            findNavController().popBackStack()
         }
     }
 
     private fun validateUserInputs(): Boolean {
         val userEmail = binding.etEmail.text
-        if (userEmail.isNullOrEmpty()) {
+        if (userEmail.isNullOrBlank()) {
             mContext.showToast("Opps! Email is empty", ToastType.ERROR)
+            return false
+        }
+        if (binding.rbInPerson.isChecked && binding.etLocation.text.isNullOrBlank()) {
+            mContext.showToast("Please enter location", ToastType.ERROR)
+            return false
+        }
+        if (binding.rbVirtual.isChecked && binding.etMeetingLink.text.isNullOrBlank()) {
+            mContext.showToast("Please enter meeting link", ToastType.ERROR)
             return false
         }
         if (selectedTimeSlot.isEmpty()) {

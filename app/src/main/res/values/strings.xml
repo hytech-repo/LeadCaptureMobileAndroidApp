@@ -57,4 +57,5 @@
     <string name="eva_continue">Continue</string>
     <string name="eva_nothing_to_paste_msg">Nothing to paste. Copy the meeting link first</string>
     <string name="eva_copy_create_meeting_msg">Create the meeting. Copy its link then come back and tap Paste.</string>
+    <string name="eva_appointment_success">Appointment booked successfully.</string>
 </resources>

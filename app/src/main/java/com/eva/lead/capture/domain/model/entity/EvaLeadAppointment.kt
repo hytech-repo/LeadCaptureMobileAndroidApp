@@ -62,8 +62,8 @@ data class EvaLeadAppointment(
     var status: String? = null,
     @ColumnInfo("cancelled_at")
     var cancelledAt: String? = null,
-    @ColumnInfo("lead_unique_id")
-    var leadUniqueId: String? = null,
+    @ColumnInfo("lead_id")
+    var leadId: String? = null,
     @ColumnInfo("assigned_to_staff_id")
     var assignedToStaffId: String? = null,
     @ColumnInfo("assigned_to_name")

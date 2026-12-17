@@ -3,7 +3,11 @@
     <style name="Base.Theme.EvaLeadCapture" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/primary_color</item>
+        <item name="colorPrimaryDark">@color/primary_color</item>
+        <item name="colorSecondary">@color/primary_color</item>
         <item name="colorAccent">@color/primary_color</item>
+        <item name="windowActionModeOverlay">true</item>
     </style>
 
     <style name="Theme.EvaLeadCapture" parent="Base.Theme.EvaLeadCapture" />
