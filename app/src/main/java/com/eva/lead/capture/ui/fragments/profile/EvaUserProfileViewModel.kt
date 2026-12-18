@@ -8,6 +8,7 @@ import com.eva.lead.capture.ui.base.BaseViewModel
 import com.eva.lead.capture.utils.SingleLiveEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
 
 class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
@@ -26,6 +27,12 @@ class EvaUserProfileViewModel(mcontext: Context) : BaseViewModel(mcontext) {
 
     fun getLeadCount(): Flow<Int> {
         return repositoryDb.getLeadCount().distinctUntilChanged()
+    }
+
+    suspend fun getOfflineDataCounts(): Pair<Int, Int> {
+        val unsyncedLeads = repositoryDb.getUnsyncedLeads().firstOrNull()?.size ?: 0
+        val unsyncedAppointments = repositoryDb.getUnsyncedAppointments().firstOrNull()?.size ?: 0
+        return unsyncedLeads to unsyncedAppointments
     }
 
     fun logoutAttendee() {

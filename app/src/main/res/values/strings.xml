@@ -37,8 +37,12 @@
     <string name="eva_stop_recording">Stop Recording</string>
     <string name="eva_stop_record_msg">Do you want to save this recording or discard it?</string>
     <string name="eva_sign_out">Sign Out</string>
+    <string name="eva_upload_now">Upload Now</string>
+    <string name="eva_sign_out_anyway">Signout Anyway</string>
     <string name="sign_out_header">Are you sure you want to Sign out?</string>
     <string name="sign_out_subheading">After signing out, this device will no longer be active.</string>
+    <string name="offline_data_sign_out_header">Unsynced Offline Data</string>
+    <string name="offline_data_sign_out_subheading">You have %1$s pending to upload to the server. Would you like to upload now before signing out?</string>
     <string name="save_without_lead">Save without Lead</string>
     <string name="save_confirmation_lead">Would you like to save lead?</string>
     <string name="internet_not_available">Internet not available</string>

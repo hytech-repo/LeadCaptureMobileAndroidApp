@@ -15,15 +15,23 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.data.remote.RetrofitClient
 import com.eva.lead.capture.data.repository.AuthRepositoryImpl
 import com.eva.lead.capture.databinding.FragmentEvaUserProfileBinding
 import com.eva.lead.capture.domain.model.entity.Exhibitor
+import com.eva.lead.capture.domain.worker.EvaLeadUploadWorker
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.ui.dialog.EvaConfirmationDialog
+import com.eva.lead.capture.ui.dialog.EvaPendingDataDialog
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.changeDrawableBgAndStroke
 import com.eva.lead.capture.utils.hasInternet
@@ -37,6 +45,7 @@ class EvaUserProfileFragment :
 
     private lateinit var mContext: Context
     private var exhibitorData: Exhibitor? = null
+    private var isForceSignOut = false
 
     private val adapter: ProfileOptionsAdapter by lazy {
         ProfileOptionsAdapter(mContext)
@@ -78,11 +87,17 @@ class EvaUserProfileFragment :
         viewModel.apply {
             observe(logout) {
                 hideProgressDialog()
+                isForceSignOut = false
                 clearLoginUserData()
             }
             observe(failure) {
                 hideProgressDialog()
-                mContext.showToast(it.exception.message ?: "Something went wrong", ToastType.ERROR)
+                if (isForceSignOut && it.serviceName == "logout") {
+                    isForceSignOut = false
+                    clearLoginUserData()
+                } else {
+                    mContext.showToast(it.exception.message ?: "Something went wrong", ToastType.ERROR)
+                }
             }
         }
     }
@@ -159,7 +174,7 @@ class EvaUserProfileFragment :
             } else if (option.label == "Privacy Policy") {
                 openPrivacyPolicyFragment()
             } else if (option.label == "Sign out") {
-                showConfirmationDialog()
+                handleSignOutClick()
             }
         }
         binding.incUserInfo.tvEdit.setOnClickListener {
@@ -192,6 +207,89 @@ class EvaUserProfileFragment :
             findNavController().navigate(R.id.action_evaUserProfileFragment_to_evaWebviewPageFragment, bundle)
         } else {
             mContext.showToast(R.string.internet_not_available, ToastType.ERROR)
+        }
+    }
+
+    private fun handleSignOutClick() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (unsyncedLeads, unsyncedAppointments) = viewModel.getOfflineDataCounts()
+            if (!isAdded) return@launch
+            if (unsyncedLeads > 0 || unsyncedAppointments > 0) {
+                showPendingDataDialog(unsyncedLeads, unsyncedAppointments)
+            } else {
+                showConfirmationDialog()
+            }
+        }
+    }
+
+    private fun showPendingDataDialog(unsyncedLeads: Int, unsyncedAppointments: Int) {
+        val summary = formatOfflineDataSummary(unsyncedLeads, unsyncedAppointments)
+        val pendingDataDialog = EvaPendingDataDialog()
+        pendingDataDialog.arguments = Bundle().apply {
+            putString("heading", mContext.getString(R.string.offline_data_sign_out_header))
+            putString("sub_heading", mContext.getString(R.string.offline_data_sign_out_subheading, summary))
+        }
+        pendingDataDialog.isCancelable = false
+        pendingDataDialog.apply {
+            onActionListener = { action ->
+                dismiss()
+                when (action) {
+                    EvaPendingDataDialog.Action.UPLOAD_NOW -> {
+                        if (mContext.hasInternet()) {
+                            uploadPendingOfflineData()
+                        } else {
+                            mContext.showToast(R.string.internet_not_available, ToastType.INFO)
+                        }
+                    }
+                    EvaPendingDataDialog.Action.SIGNOUT_ANYWAY -> {
+                        forceSignOut()
+                    }
+                    EvaPendingDataDialog.Action.CANCEL -> Unit
+                }
+            }
+        }.show(requireActivity().supportFragmentManager, "EvaPendingDataDialog")
+    }
+
+    private fun forceSignOut() {
+        if (mContext.hasInternet()) {
+            isForceSignOut = true
+            showProgressDialog(false)
+            viewModel.logoutAttendee()
+        } else {
+            clearLoginUserData()
+        }
+    }
+
+    private fun uploadPendingOfflineData() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val uploadRequest = OneTimeWorkRequestBuilder<EvaLeadUploadWorker>()
+            .setConstraints(constraints)
+            .build()
+
+        val workManager = WorkManager.getInstance(mContext.applicationContext)
+        workManager.enqueueUniqueWork(
+            "offline_lead_upload",
+            ExistingWorkPolicy.REPLACE,
+            uploadRequest
+        )
+
+        showProgressDialog(false)
+        workManager.getWorkInfoByIdLiveData(uploadRequest.id).observe(viewLifecycleOwner) { workInfo ->
+            if (workInfo == null) return@observe
+            when {
+                workInfo.state == WorkInfo.State.SUCCEEDED -> {
+                    hideProgressDialog()
+                    mContext.showToast("Offline data uploaded successfully", ToastType.SUCCESS)
+                }
+                workInfo.state == WorkInfo.State.FAILED ||
+                    workInfo.state == WorkInfo.State.CANCELLED ||
+                    (workInfo.state == WorkInfo.State.ENQUEUED && workInfo.runAttemptCount > 0) -> {
+                    hideProgressDialog()
+                    mContext.showToast("Failed to upload offline data. Please try again.", ToastType.ERROR)
+                }
+            }
         }
     }
 
@@ -273,5 +371,16 @@ class EvaUserProfileFragment :
 
     companion object {
         fun newInstance() = EvaUserProfileFragment()
+
+        internal fun formatOfflineDataSummary(unsyncedLeads: Int, unsyncedAppointments: Int): String {
+            val parts = mutableListOf<String>()
+            if (unsyncedLeads > 0) {
+                parts.add("$unsyncedLeads ${if (unsyncedLeads == 1) "lead" else "leads"}")
+            }
+            if (unsyncedAppointments > 0) {
+                parts.add("$unsyncedAppointments ${if (unsyncedAppointments == 1) "appointment" else "appointments"}")
+            }
+            return parts.joinToString(" and ")
+        }
     }
 }

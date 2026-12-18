@@ -81,7 +81,7 @@ interface AppDao {
         SELECT lead_localId, lead_unique_id, tag, first_name, last_name, email,
                designation, company_name, timestamp, audio_fileId, images, is_sync
         FROM lead_data
-        ORDER BY id DESC
+        ORDER BY lead_id DESC
         """
     )
     fun getLeadSummaries(): Flow<List<LeadSummary>>

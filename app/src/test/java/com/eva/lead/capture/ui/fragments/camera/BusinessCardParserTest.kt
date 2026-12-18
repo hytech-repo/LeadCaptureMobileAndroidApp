@@ -90,4 +90,24 @@ class BusinessCardParserTest {
         assertEquals("Apex Healthcare Group", result["company"])
         assertEquals("+1 415 555 1234", result["phone"])
     }
+
+    @Test
+    fun parsesExplicitlyLabeledFields() {
+        val lines = listOf(
+            OcrLine("Name: Elena Rostova", top = 10, left = 20, height = 30),
+            OcrLine("Designation: Principal Architect", top = 50, left = 20, height = 24),
+            OcrLine("Company: CloudScale Systems", top = 90, left = 20, height = 28),
+            OcrLine("Email: elena@cloudscale.io", top = 130, left = 20, height = 20),
+            OcrLine("Mobile: +44 7700 900077", top = 170, left = 20, height = 20),
+        )
+
+        val result = BusinessCardParser.parse(lines)
+
+        assertEquals("Elena", result["first_name"])
+        assertEquals("Rostova", result["last_name"])
+        assertEquals("Principal Architect", result["job_title"])
+        assertEquals("CloudScale Systems", result["company"])
+        assertEquals("elena@cloudscale.io", result["email"])
+        assertEquals("+44 7700 900077", result["phone"])
+    }
 }

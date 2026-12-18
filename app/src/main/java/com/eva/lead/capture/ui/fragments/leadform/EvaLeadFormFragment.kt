@@ -626,7 +626,7 @@ class EvaLeadFormFragment :
                 buttonDrawable = ContextCompat.getDrawable(mContext, R.drawable.radio_btn_selector_2)
                 setTextColor(ContextCompat.getColor(mContext, R.color.subheading_text_color))
                 setTypeface(fontRegular, Typeface.NORMAL)
-                setPadding(0, 20, 0, 20)
+                setPadding(10, 20, 0, 20)
             }
             radioGroup.addView(radioButton)
             if (idToCheck == null && selectedOptions.any { it.equals(optionLabel, ignoreCase = true) }) {

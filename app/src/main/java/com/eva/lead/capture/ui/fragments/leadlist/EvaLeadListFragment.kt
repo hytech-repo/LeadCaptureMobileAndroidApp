@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -22,13 +21,14 @@ import com.eva.lead.capture.R
 import com.eva.lead.capture.constants.AppConstants
 import com.eva.lead.capture.databinding.FragmentEvaLeadListBinding
 import com.eva.lead.capture.domain.model.LeadSummary
-import com.eva.lead.capture.domain.model.entity.EvaLeadData
 import com.eva.lead.capture.ui.activities.EventHostActivity
 import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.ToastType
 import com.eva.lead.capture.utils.showToast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class EvaLeadListFragment :
     BaseFragment<FragmentEvaLeadListBinding, EvaLeadListViewModel>(EvaLeadListViewModel::class.java) {
@@ -174,30 +174,35 @@ class EvaLeadListFragment :
 
     private fun exportLeadsToMail() {
         lifecycleScope.launch {
-            val leadList = viewModel.getLeadsForExport()
-            if (leadList != null) {
-                exportLeadsToMail(leadList)
+            val leads = viewModel.getLeadsForExport()
+            if (leads.isNullOrEmpty()) {
+                mContext.showToast("No leads to export", ToastType.INFO)
+                return@launch
             }
+            showProgressDialog(false)
+            val zipFile = withContext(Dispatchers.IO) {
+                FileUtils.createZipFileOfLeads(mContext, leads)
+            }
+            hideProgressDialog()
+            if (zipFile == null) {
+                mContext.showToast("Failed to create export ZIP", ToastType.ERROR)
+                return@launch
+            }
+            shareExportedZip(zipFile)
         }
     }
 
-    private fun exportLeadsToMail(leadList: List<EvaLeadData>) {
-        val uris = ArrayList<Uri>()
-
-        val csvFile = FileUtils.createZipFileOfLeads(mContext, leadList)
-        if (csvFile != null) {
-            val uri = FileProvider.getUriForFile(
-                mContext,
-                "${mContext.applicationContext.packageName}.fileprovider",
-                csvFile
-            )
-            uris.add(uri)
-        }
+    private fun shareExportedZip(zipFile: java.io.File) {
+        val uri = FileProvider.getUriForFile(
+            mContext,
+            "${mContext.applicationContext.packageName}.fileprovider",
+            zipFile
+        )
+        val uris = arrayListOf(uri)
 
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "audio/*" // MIME type for audio files
+            type = "application/zip"
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-//            putExtra(Intent.EXTRA_EMAIL, arrayOf("recipient@example.com"))
             putExtra(Intent.EXTRA_SUBJECT, "Exported Leads from EVA Lead Capture")
             putExtra(
                 Intent.EXTRA_TEXT,
