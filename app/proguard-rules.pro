@@ -40,12 +40,37 @@
     public <init>(android.content.Context);
     public <init>();
 }
+
+-keep class com.eva.lead.capture.data.remote.ApiResponse
 -keep class com.eva.lead.capture.domain.model.** { *; }
 -keep class com.eva.lead.capture.domain.model.entity.** { *; }
 
 -keep class com.google.gson.reflect.TypeToken { *; }
 
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.mlkit.vision.barcode.common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
+-keep class com.google.mlkit.vision.common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_barcode.** { *; }
+-keep class com.google.mlkit.vision.barcode.** { *; }
+-keep class com.google.android.gms.common.internal.LibraryVersion { *; }
+-keep class com.google.android.datatransport.** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep @interface com.google.android.gms.common.annotation.KeepName
+-keepnames class * {
+    @com.google.android.gms.common.annotation.KeepName *;
+}
+-keepclassmembernames class * {
+    @com.google.android.gms.common.annotation.KeepName *;
+}
+
 -keep class androidx.room.** { *; }
 -keepclassmembers class * {
     @androidx.room.TypeConverter <methods>;
 }
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.amazonaws.services.s3.** { *; }
+-keep class com.amazonaws.services.s3.internal.** { *; }
+-keep class androidx.work.** { *; }
