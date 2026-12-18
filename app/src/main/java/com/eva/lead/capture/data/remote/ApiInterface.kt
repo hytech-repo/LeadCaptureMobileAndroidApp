@@ -2,6 +2,8 @@ package com.eva.lead.capture.data.remote
 
 import com.eva.lead.capture.constants.NetworkConfig
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.AttendeeLookupData
+import com.eva.lead.capture.domain.model.AttendeeLookupRequest
 import com.eva.lead.capture.domain.model.CredS3Response
 import com.eva.lead.capture.domain.model.EvaAppointmentDetail
 import com.eva.lead.capture.domain.model.EvaAppointmentItem
@@ -49,6 +51,15 @@ interface ApiInterface {
 
     @POST(NetworkConfig.API_GET_LEAD_LIST)
     suspend fun addLead(@Body request: EvaLeadsDetail): ApiResponse<EvaLeadsDetail>
+
+    @POST(NetworkConfig.API_LEAD_UPDATE)
+    suspend fun updateLead(
+        @Path("leadId") leadUniqueId: String,
+        @Body request: EvaLeadsDetail
+    ): ApiResponse<EvaLeadsDetail>
+
+    @POST(NetworkConfig.API_ATTENDEE_LOOKUP)
+    suspend fun lookupAttendee(@Body request: AttendeeLookupRequest): ApiResponse<AttendeeLookupData>
 
     @GET(NetworkConfig.API_LEAD_DETAIL)
     suspend fun getLeadDetail(@Path("leadId") route: String): ApiResponse<Any>

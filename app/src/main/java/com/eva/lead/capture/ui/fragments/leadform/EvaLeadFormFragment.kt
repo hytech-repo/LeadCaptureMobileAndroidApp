@@ -170,7 +170,7 @@ class EvaLeadFormFragment :
         userInfo = BundleCompat.getParcelable(args, "user_info", CapturedBusinessCardData::class.java)
         leadMode = args.getString("lead_mode", "manual")
         leadLocalId = args.getString("lead_local_id")
-        userInfo?.imagePath?.let { selectedSlots[0] = it }
+        userInfo?.imagePath?.takeIf { it.isNotBlank() }?.let { selectedSlots[0] = it }
     }
 
     private fun initViews() {
@@ -251,13 +251,15 @@ class EvaLeadFormFragment :
             userInfo = data
             randerInfo(data)
         }
-        val targetSlot = when {
-            clickedImageSlot in selectedSlots.indices -> clickedImageSlot
-            else -> selectedSlots.indexOfFirst { it.isNullOrEmpty() }.takeIf { it != -1 } ?: 0
+        if (data.imagePath.isNotBlank()) {
+            val targetSlot = when {
+                clickedImageSlot in selectedSlots.indices -> clickedImageSlot
+                else -> selectedSlots.indexOfFirst { it.isNullOrEmpty() }.takeIf { it != -1 } ?: 0
+            }
+            selectedSlots[targetSlot] = data.imagePath
+            clickedImageSlot = -1
+            mediaAdapter.setList(selectedSlots.toList())
         }
-        selectedSlots[targetSlot] = data.imagePath
-        clickedImageSlot = -1
-        mediaAdapter.setList(selectedSlots.toList())
     }
 
     private fun removeImageAt(position: Int) {
@@ -756,29 +758,76 @@ class EvaLeadFormFragment :
     }
 
     private fun randerInfo(data: CapturedBusinessCardData) {
-        if (data.qrCodes.isNotEmpty()) {
-            findEditTextByType("textarea", "multiline")?.setText(data.qrCodes.toString())
-        }
         if (data.businessCardInfo.isNotEmpty()) {
             applyBusinessCardInfo(data.businessCardInfo)
+        } else if (data.qrCodes.isNotEmpty()) {
+            findEditTextByType("textarea", "multiline")?.setText(data.qrCodes.joinToString(", "))
+        }
+        if (data.imagePath.isNotBlank()) {
             mediaAdapter.setList(selectedSlots.toList())
         }
     }
 
     private fun applyBusinessCardInfo(info: Map<String, String>) {
-        val nameParts = info["name"]?.trim()?.split("\\s+".toRegex()).orEmpty()
-        if (nameParts.isNotEmpty()) {
-            findEditTextByLabel("first")?.setText(nameParts[0])
-            if (nameParts.size >= 2) {
-                findEditTextByLabel("last")?.setText(nameParts.drop(1).joinToString(" "))
+        // 1. Direct match by LeadFormField.key (used by JSON QR codes and Attendee Lookup)
+        info.forEach { (key, value) ->
+            if (value.isBlank()) return@forEach
+            val targetEditText = dynamicEditTexts[key]
+                ?: dynamicEditTexts.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value
+            targetEditText?.setText(value)
+        }
+
+        // 2. Fallback mapping by field label/type for OCR & attendee alias keys
+        val firstName = info["first_name"]?.trim()
+        val lastName = info["last_name"]?.trim()
+        if (!firstName.isNullOrEmpty()) {
+            setTextIfEmpty(findEditTextByLabel("first"), firstName)
+        }
+        if (!lastName.isNullOrEmpty()) {
+            setTextIfEmpty(findEditTextByLabel("last"), lastName)
+        }
+        if (firstName.isNullOrEmpty() && lastName.isNullOrEmpty()) {
+            val nameParts = info["name"]?.trim()?.split("\\s+".toRegex()).orEmpty()
+            if (nameParts.isNotEmpty()) {
+                setTextIfEmpty(findEditTextByLabel("first"), nameParts[0])
+                if (nameParts.size >= 2) {
+                    setTextIfEmpty(findEditTextByLabel("last"), nameParts.drop(1).joinToString(" "))
+                }
             }
         }
-        info["email"]?.takeIf { it.isNotEmpty() }?.let { findEditTextByType("email")?.setText(it) }
-        info["phone"]?.takeIf { it.isNotEmpty() }?.let { findEditTextByType("phone")?.setText(it) }
-        info["company"]?.takeIf { it.isNotEmpty() }?.let { findEditTextByLabel("company", "organization")?.setText(it) }
-        val jobTitle = info["job_title"] ?: info["designation"]
+        val fullName = info["name"]?.trim()
+        if (!fullName.isNullOrEmpty() && findEditTextByLabel("first") == null && findEditTextByLabel("last") == null) {
+            setTextIfEmpty(findEditTextByLabel("name"), fullName)
+        }
+
+        info["email"]?.takeIf { it.isNotBlank() }?.let {
+            setTextIfEmpty(findEditTextByType("email"), it)
+        }
+        val phone = info["phone"]?.takeIf { it.isNotBlank() }
+            ?: info["phone_number"]?.takeIf { it.isNotBlank() }
+        if (!phone.isNullOrEmpty()) {
+            setTextIfEmpty(findEditTextByType("phone"), phone)
+        }
+        val company = info["company"]?.takeIf { it.isNotBlank() }
+            ?: info["company_name"]?.takeIf { it.isNotBlank() }
+        if (!company.isNullOrEmpty()) {
+            setTextIfEmpty(findEditTextByLabel("company", "organization"), company)
+        }
+        val jobTitle = info["job_title"]?.takeIf { it.isNotBlank() }
+            ?: info["designation"]?.takeIf { it.isNotBlank() }
         if (!jobTitle.isNullOrEmpty()) {
-            findEditTextByLabel("job", "title", "designation")?.setText(jobTitle)
+            setTextIfEmpty(findEditTextByLabel("job", "title", "designation"), jobTitle)
+        }
+        val notes = info["notes"]?.takeIf { it.isNotBlank() } ?: info["note"]?.takeIf { it.isNotBlank() }
+        if (!notes.isNullOrEmpty() && binding.etNote.text.isNullOrBlank()) {
+            binding.etNote.setText(notes)
+        }
+        info["tag"]?.takeIf { it.isNotBlank() }?.let { restoreSelectedTag(it) }
+    }
+
+    private fun setTextIfEmpty(editText: EditText?, value: String) {
+        if (editText != null && editText.text.isNullOrBlank()) {
+            editText.setText(value)
         }
     }
 

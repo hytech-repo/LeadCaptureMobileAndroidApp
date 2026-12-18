@@ -3,6 +3,8 @@ package com.eva.lead.capture.data.repository
 import com.eva.lead.capture.data.remote.ApiInterface
 import com.eva.lead.capture.data.remote.safeApiCall
 import com.eva.lead.capture.domain.model.AppConfigResponse
+import com.eva.lead.capture.domain.model.AttendeeLookupData
+import com.eva.lead.capture.domain.model.AttendeeLookupRequest
 import com.eva.lead.capture.domain.model.CredS3Response
 import com.eva.lead.capture.domain.model.EvaAppointmentDetail
 import com.eva.lead.capture.domain.model.EvaAppointmentItem
@@ -52,6 +54,17 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
 
     override suspend fun addLead(request: EvaLeadsDetail): ResultWrapper<EvaLeadsDetail> {
         return safeApiCall { api.addLead(request) }
+    }
+
+    override suspend fun updateLead(
+        leadUniqueId: String,
+        request: EvaLeadsDetail
+    ): ResultWrapper<EvaLeadsDetail> {
+        return safeApiCall { api.updateLead(leadUniqueId, request) }
+    }
+
+    override suspend fun lookupAttendee(request: AttendeeLookupRequest): ResultWrapper<AttendeeLookupData> {
+        return safeApiCall { api.lookupAttendee(request) }
     }
 
     override suspend fun createLeadAppointment(

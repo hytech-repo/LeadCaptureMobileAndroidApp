@@ -31,4 +31,10 @@ class EvaRecordingDetailViewModel(mContext: Context) : BaseViewModel(mContext) {
     suspend fun saveTranscript(filePath: String, transcript: String, summary: String) {
         repositoryDb.updateRecordingTranscript(filePath, transcript, summary)
     }
+
+    fun updateRecordingAssignment(oldFilePath: String, newFilePath: String, type: String) {
+        viewModelScope.launch {
+            repositoryDb.updateRecordingAssignment(oldFilePath, newFilePath, type)
+        }
+    }
 }

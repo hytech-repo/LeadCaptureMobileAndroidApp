@@ -178,6 +178,9 @@ interface AppDao {
     @Query("UPDATE audio_recording SET transcript = :transcript, summary = :summary WHERE filePath = :filePath")
     suspend fun updateRecordingTranscript(filePath: String, transcript: String, summary: String)
 
+    @Query("UPDATE audio_recording SET filePath = :newFilePath, type = :type WHERE filePath = :oldFilePath")
+    suspend fun updateRecordingAssignment(oldFilePath: String, newFilePath: String, type: String): Int
+
     @Query("SELECT * FROM audio_recording ORDER BY id DESC")
     fun getAllRecording(): Flow<List<LeadAudioRecording>>
 

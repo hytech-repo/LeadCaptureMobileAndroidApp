@@ -18,12 +18,14 @@ import com.eva.lead.capture.ui.base.BaseFragment
 import com.eva.lead.capture.utils.FileUtils
 import com.eva.lead.capture.utils.LocalAudioTranscriber
 import com.eva.lead.capture.utils.ToastType
+import com.eva.lead.capture.utils.convertIntoDate
 import com.eva.lead.capture.utils.getExternalFolderPath
 import com.eva.lead.capture.utils.showToast
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.TimeZone
 
 class EvaRecordingDetailFragment :
     BaseFragment<FragmentEvaRecordingDetailBinding, EvaRecordingDetailViewModel>(
@@ -74,27 +76,58 @@ class EvaRecordingDetailFragment :
     }
 
     private fun initAdapter() {
-        val leadsName = leadList.map { "${it.firstName} ${it.lastName}" }
+        val leadsName = leadList.map { "${it.firstName.orEmpty()} ${it.lastName.orEmpty()}".trim() }
         val leadAdapter = ArrayAdapter<String>(
             mContext,
             R.layout.dropdown_text_item,
             leadsName.toMutableList()
         )
+        val currentFileName = audioFile?.name ?: recordingName
+        val assignedIndex = leadList.indexOfFirst { lead ->
+            !lead.audioFilePath.isNullOrBlank() &&
+                (lead.audioFilePath == currentFileName || lead.audioFilePath == recordingName)
+        }
         binding.actvLeadDropDown.apply {
+            setAdapter(leadAdapter)
+            if (assignedIndex in leadsName.indices) {
+                setText(leadsName[assignedIndex], false)
+            }
             setOnItemClickListener { _, _, position, _ ->
                 onItemSelected(leadList[position])
             }
-            setAdapter(leadAdapter)
         }
     }
 
     private fun onItemSelected(data: EvaLeadData) {
         val currentFile = audioFile
+        val currentFileName = currentFile?.name ?: recordingName
+        val nowUtc = System.currentTimeMillis().convertIntoDate(
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            TimeZone.getTimeZone("UTC")
+        )
+
+        // Detach this audio recording from any previous lead that held it
+        leadList.forEach { existingLead ->
+            if (existingLead.leadLocalId != data.leadLocalId &&
+                !existingLead.audioFilePath.isNullOrBlank() &&
+                (existingLead.audioFilePath == currentFileName || existingLead.audioFilePath == recordingName)
+            ) {
+                existingLead.audioFilePath = null
+                existingLead.updatedAt = nowUtc
+                existingLead.isSync = 0
+                viewModel.updateLeadData(existingLead)
+            }
+        }
+
         if (currentFile != null && currentFile.exists() && data.leadLocalId.isNotBlank()) {
             val oldPath = currentFile.absolutePath
             val movedFile = FileUtils.moveFileToLeadFolder(mContext, currentFile, data.leadLocalId)
             audioFile = movedFile
+            recordingPath = movedFile.absolutePath
+            recordingName = movedFile.name
+            recordingType = "lead"
             data.audioFilePath = movedFile.name
+            viewModel.updateRecordingAssignment(oldPath, movedFile.absolutePath, "lead")
             if (currentTranscript.isNotBlank() && oldPath != movedFile.absolutePath) {
                 lifecycleScope.launch {
                     viewModel.saveTranscript(movedFile.absolutePath, currentTranscript, currentSummary)
@@ -103,7 +136,14 @@ class EvaRecordingDetailFragment :
         } else {
             data.audioFilePath = recordingName
         }
+
+        data.updatedAt = nowUtc
+        data.isSync = 0
         viewModel.updateLeadData(data)
+
+        binding.tvLeadRecord.text = "Change Lead Record"
+        val leadName = "${data.firstName.orEmpty()} ${data.lastName.orEmpty()}".trim().ifEmpty { "lead" }
+        mContext.showToast("Audio recording updated for $leadName", ToastType.SUCCESS)
     }
 
     private fun fetchLeadListDb() {
@@ -252,9 +292,12 @@ class EvaRecordingDetailFragment :
             val audioDir = mContext.getExternalFolderPath("recording")
             File(audioDir, recordingName)
         }
-        if (recordingType == "lead") {
-            binding.tvLeadRecord.visibility = View.GONE
-            binding.tilLeadDropDown.visibility = View.GONE
+        binding.tvLeadRecord.visibility = View.VISIBLE
+        binding.tilLeadDropDown.visibility = View.VISIBLE
+        binding.tvLeadRecord.text = if (recordingType == "lead") {
+            "Change Lead Record"
+        } else {
+            "Add to Lead Record"
         }
     }
 

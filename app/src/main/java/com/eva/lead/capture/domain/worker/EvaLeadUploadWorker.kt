@@ -165,8 +165,15 @@ class EvaLeadUploadWorker(
     private suspend fun uploadSingleLead(lead: EvaLeadData): Boolean {
         val recordings = uploadLeadMedia(lead) ?: return false
         val request = lead.toAddLeadRequest(recordings)
+        val existingUniqueId = lead.leadUniqueId?.takeIf { it.isNotBlank() }
 
-        return when (val result = authRepo.addLead(request)) {
+        val result = if (existingUniqueId != null) {
+            authRepo.updateLead(existingUniqueId, request)
+        } else {
+            authRepo.addLead(request)
+        }
+
+        return when (result) {
             is ResultWrapper.Success -> {
                 markLeadAsSynced(lead, result.data)
                 true

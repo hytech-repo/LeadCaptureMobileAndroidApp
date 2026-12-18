@@ -91,6 +91,8 @@ interface AppDbRepository {
 
     suspend fun updateRecordingTranscript(filePath: String, transcript: String, summary: String)
 
+    suspend fun updateRecordingAssignment(oldFilePath: String, newFilePath: String, type: String): Int
+
     suspend fun insertDevice(device: DeviceInfo): Long
 
     fun getAllDevices(): Flow<List<DeviceInfo>?>

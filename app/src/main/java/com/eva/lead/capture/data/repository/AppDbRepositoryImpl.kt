@@ -115,6 +115,12 @@ class AppDbRepositoryImpl(appDatabase: AppDatabase) : AppDbRepository {
         summary: String,
     ) = dao.updateRecordingTranscript(filePath, transcript, summary)
 
+    override suspend fun updateRecordingAssignment(
+        oldFilePath: String,
+        newFilePath: String,
+        type: String,
+    ): Int = dao.updateRecordingAssignment(oldFilePath, newFilePath, type)
+
     override suspend fun insertDevice(device: DeviceInfo): Long = dao.insertDevice(device)
 
     override fun getAllDevices(): Flow<List<DeviceInfo>?> = dao.getAllDevices()
