@@ -26,6 +26,8 @@ class LicenseCodeSentDialog : AdaptiveDialogFragment<FragmentLicenseCodeSentDial
     }
 
     override fun startWorking(savedInstanceState: Bundle?) {
-
+        binding.btnSent.setOnClickListener {
+            dismiss()
+        }
     }
 }

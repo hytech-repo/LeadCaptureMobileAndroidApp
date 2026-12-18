@@ -42,6 +42,12 @@
         android:id="@+id/evaScanQRFragment"
         android:name="com.eva.lead.capture.ui.fragments.scanqr.EvaScanQRFragment"
         android:label="EvaScanQRFragment"
-        tools:layout="@layout/fragment_eva_scan_qr" />
+        tools:layout="@layout/fragment_eva_scan_qr" >
+        <action
+            android:id="@+id/action_evaScanQRFragment_to_eventActivationFragment"
+            app:destination="@id/eventActivationFragment"
+            app:popUpTo="@id/evaScanQRFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
 </navigation>

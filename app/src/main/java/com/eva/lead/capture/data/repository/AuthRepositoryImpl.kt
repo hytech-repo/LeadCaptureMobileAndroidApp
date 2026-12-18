@@ -15,6 +15,7 @@ import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
 import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseRecoverRequest
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.domain.repository.AuthRepository
 import com.eva.lead.capture.utils.ResultWrapper
@@ -30,6 +31,10 @@ class AuthRepositoryImpl(private val api: ApiInterface) : AuthRepository {
 
     override suspend fun activateLicense(request: LicenseActivateRequest): ResultWrapper<LicenseActivationData> {
         return safeApiCall { api.activateLicense(request) }
+    }
+
+    override suspend fun recoverLicense(request: LicenseRecoverRequest): ResultWrapper<Any> {
+        return safeApiCall { api.recoverLicense(request) }
     }
 
     override suspend fun fetchLeadForms(): ResultWrapper<LeadFormData> {

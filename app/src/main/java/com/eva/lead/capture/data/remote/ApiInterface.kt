@@ -14,6 +14,7 @@ import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
 import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseRecoverRequest
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -31,6 +32,9 @@ interface ApiInterface {
 
     @POST(NetworkConfig.API_LICENSE_ACTIVATE)
     suspend fun activateLicense(@Body request: LicenseActivateRequest): ApiResponse<LicenseActivationData>
+
+    @POST(NetworkConfig.API_LICENSE_RECOVER)
+    suspend fun recoverLicense(@Body request: LicenseRecoverRequest): ApiResponse<Any>
 
     @GET(NetworkConfig.API_LEAD_FORM)
     suspend fun fetchLeadForm(): ApiResponse<LeadFormData>

@@ -9,6 +9,11 @@ data class LicenseCodeRequest(
     val method: String
 )
 
+data class LicenseRecoverRequest(
+    @SerializedName("email")
+    val email: String
+)
+
 data class LicenseActivateRequest(
     @SerializedName("activation_ticket")
     var activationTicket: String? = null,

@@ -13,6 +13,7 @@ import com.eva.lead.capture.domain.model.LeadFormData
 import com.eva.lead.capture.domain.model.LicenseActivateRequest
 import com.eva.lead.capture.domain.model.LicenseActivationData
 import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseRecoverRequest
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.utils.ResultWrapper
 
@@ -23,6 +24,8 @@ interface AuthRepository {
     suspend fun verifyLicenseCode(request: LicenseCodeRequest): ResultWrapper<LicenseVerificationData>
 
     suspend fun activateLicense(request: LicenseActivateRequest): ResultWrapper<LicenseActivationData>
+
+    suspend fun recoverLicense(request: LicenseRecoverRequest): ResultWrapper<Any>
 
     suspend fun fetchLeadForms(): ResultWrapper<LeadFormData>
 

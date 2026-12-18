@@ -35,25 +35,16 @@ class ForgotPasswordDialog : AdaptiveDialogFragment<ForgotDialogBinding>() {
 
     private fun initListener() {
         binding.btnSent.setOnClickListener {
-            onDialogConfirmationListener.invoke(true, binding.etEmailAddress.text.toString())
-//            if (validateForgotField()) {
-//                val email = binding.etEmailAddress.text.toString()
-//                onDialogConfirmationListener.invoke(true, email)
-//            }
+            if (validateForgotField()) {
+                val email = binding.etEmailAddress.text.toString().trim()
+                onDialogConfirmationListener.invoke(true, email)
+            }
         }
-
-//        binding.tvCancel.setOnClickListener {
-//            dismissNow()
-//        }
     }
 
     private fun validateForgotField(): Boolean {
-        val email = binding.etEmailAddress.text
-//        if (email.isNullOrEmpty()) {
-//            mContext?.showToast(R.string.empty_email_field, ToastType.ERROR)
-//            return false
-//        }
-        if (!emailRegex.matches(email.toString())) {
+        val email = binding.etEmailAddress.text?.toString()?.trim().orEmpty()
+        if (email.isEmpty() || !emailRegex.matches(email)) {
             mContext?.showToast(R.string.invalid_email_msg, ToastType.ERROR)
             return false
         }

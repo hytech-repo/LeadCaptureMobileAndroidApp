@@ -47,20 +47,11 @@ class LoginFragment :
 
     private lateinit var mContext: Context
     private var emailAddress: String = ""
-    private var scanQrId: String = ""
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
         this.mContext = context
         this.TAG = "LoginFragment"
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        parentFragmentManager.setFragmentResultListener("scan_result", this) { _, bundle ->
-            scanQrId = bundle.getString("qr_info", "")
-            binding.etEmail.setText(scanQrId)
-        }
     }
 
     override fun createView(
@@ -100,6 +91,10 @@ class LoginFragment :
             observe(config) {
                 updateUIAsPerAppConfig(it)
             }
+            observe(recoverLicense) {
+                hideProgressDialog()
+                showLicenseCodeSentDialog()
+            }
             observe(failure) {
                 handleFailure(it.exception)
             }
@@ -133,9 +128,7 @@ class LoginFragment :
             }
         }
         binding.tvAccessQr.setOnClickListener {
-            val bundle = Bundle()
-            bundle.putBoolean("send_fragment_result", true)
-            findNavController().navigate(R.id.action_loginFragment_to_evaScanQRFragment, bundle)
+            findNavController().navigate(R.id.action_loginFragment_to_evaScanQRFragment)
         }
         binding.tvLicenseCode.setOnClickListener {
             showForgotPasswordDialog()
@@ -164,13 +157,16 @@ class LoginFragment :
         val dialog = ForgotPasswordDialog()
         dialog.onDialogConfirmationListener = { status, email ->
             if (status) {
-                this.emailAddress = email
-//                mContext.sendEmailSMTP(email, "Hello", "Here are the email")
-//                viewModel.forgetPassword(email)
-//                dialog.dismiss()
+                if (!mContext.hasInternet()) {
+                    mContext.showToast(R.string.internet_not_available, ToastType.ERROR)
+                } else {
+                    this.emailAddress = email
+                    dialog.dismiss()
+                    viewModel.recoverLicenseCode(email)
+                }
+            } else {
+                dialog.dismiss()
             }
-            dialog.dismiss()
-            showLicenseCodeSentDialog()
         }
         dialog.show(requireActivity().supportFragmentManager, "EvaForgotPasswordDialog")
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import com.eva.lead.capture.domain.model.AppConfigResponse
 import com.eva.lead.capture.domain.model.LicenseCodeRequest
+import com.eva.lead.capture.domain.model.LicenseRecoverRequest
 import com.eva.lead.capture.domain.model.LicenseVerificationData
 import com.eva.lead.capture.domain.model.entity.Exhibitor
 import com.eva.lead.capture.domain.repository.AuthRepository
@@ -21,6 +22,9 @@ class LoginViewModel(mContext: Context) : BaseViewModel(mContext) {
     private val _config = SingleLiveEvent<AppConfigResponse>()
     val config: LiveData<AppConfigResponse> = _config
 
+    private val _recoverLicense = SingleLiveEvent<Any>()
+    val recoverLicense: LiveData<Any> = _recoverLicense
+
 //    private val _forgetpassword = SingleLiveEvent<ResultWrapper<Any>>()
 //    val forgetPassword: LiveData<ResultWrapper<Any>> = _forgetpassword
 
@@ -35,14 +39,12 @@ class LoginViewModel(mContext: Context) : BaseViewModel(mContext) {
         }
     }
 
-//    fun forgetPassword(email: String) {
-//        val request = ForgetPasswordRequest(email, "")
-//        viewModelScope.launch {
-//            _loader.value = ResultWrapper.Loading
-//            val result = authRepo.forgetPassword(request)
-//            _forgetpassword.value = result
-//        }
-//    }
+    fun recoverLicenseCode(email: String) {
+        val request = LicenseRecoverRequest(email)
+        launchApi("recover_license", showLoader = true, call = { authRepo.recoverLicense(request) }) {
+            _recoverLicense.value = it ?: Any()
+        }
+    }
 
     fun checkExhibitor(licenseCode: String): Flow<Exhibitor?> {
         return repositoryDb.getExhibitorByLicenseCode(licenseCode)
