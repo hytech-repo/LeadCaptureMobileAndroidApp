@@ -119,26 +119,45 @@ class LoginFragment :
 
     private fun updateUIAsPerAppConfig(config: AppConfigResponse) {
         val loginConfig = config.features
-        if (loginConfig != null && (loginConfig.codeActivation || loginConfig.qrActivation)) {
-            if (!loginConfig.codeActivation) {
-                binding.etEmail.isEnabled = false
-                binding.etEmail.setHint(R.string.eva_code_entry_disable)
-                binding.emailInputLayout.alpha = 0.6f
+
+        val isCodeActivationEnabled = loginConfig?.codeActivation == true
+        val isQrActivationEnabled = loginConfig?.qrActivation == true
+        val isLicenseRecoveryEnabled = loginConfig?.licenseRecovery == true
+
+        val isLoginAvailable = isCodeActivationEnabled || isQrActivationEnabled
+
+        // Email input
+        binding.etEmail.isEnabled = isCodeActivationEnabled
+        binding.etEmail.setHint(
+            if (isCodeActivationEnabled) R.string.license_code
+            else R.string.eva_code_entry_disable
+        )
+        binding.emailInputLayout.alpha = if (isCodeActivationEnabled) 1f else 0.6f
+
+        // Login button
+        binding.loginBtn.isEnabled = isLoginAvailable && isCodeActivationEnabled
+
+        // QR activation
+        binding.tvAccessQr.isVisible = isLoginAvailable && isQrActivationEnabled
+
+        // License recovery
+        binding.tvLicenseCode.isVisible = isLicenseRecoveryEnabled
+
+        // Description
+        when {
+            !isLoginAvailable -> {
+                binding.tvDescription.setText(R.string.eva_login_unavailable_msg)
+                binding.tvDescription.setTextColor(
+                    ContextCompat.getColor(mContext, R.color.toast_error_bg)
+                )
             }
-            binding.loginBtn.isEnabled = loginConfig.codeActivation
-            binding.tvAccessQr.isVisible = loginConfig.qrActivation
-//            binding.tvLicenseCode.isVisible = loginConfig.licenseRecovery
-        } else {
-            binding.tvDescription.setText(R.string.eva_login_unavailable_msg)
-            binding.tvDescription.setTextColor(ContextCompat.getColor(mContext, R.color.toast_error_bg))
-            binding.etEmail.isEnabled = false
-            binding.etEmail.setHint(R.string.eva_code_entry_disable)
-            binding.emailInputLayout.alpha = 0.6f
-            binding.loginBtn.isEnabled = false
-            binding.tvAccessQr.isVisible = false
-            binding.tvLicenseCode.isVisible = false
+
+            !isCodeActivationEnabled && isQrActivationEnabled -> {
+                binding.tvDescription.setText(R.string.eva_code_scan_qr)
+            }
         }
-        binding.tvLicenseCode.isVisible = loginConfig?.licenseRecovery?: false
+
+        binding.tvFooterMsg.text = config.branding?.footerText
     }
 
     private fun initListener() {
