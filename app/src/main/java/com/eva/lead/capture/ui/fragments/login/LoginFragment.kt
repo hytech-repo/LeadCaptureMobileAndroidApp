@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -117,8 +118,27 @@ class LoginFragment :
     }
 
     private fun updateUIAsPerAppConfig(config: AppConfigResponse) {
-        binding.tvAccessQr.isVisible = config.features?.qrActivation?: true
-        binding.tvLicenseCode.isEnabled = config.features?.licenseRecovery?: true
+        val loginConfig = config.features
+        if (loginConfig != null && (loginConfig.codeActivation || loginConfig.qrActivation)) {
+            if (!loginConfig.codeActivation) {
+                binding.etEmail.isEnabled = false
+                binding.etEmail.setHint(R.string.eva_code_entry_disable)
+                binding.emailInputLayout.alpha = 0.6f
+            }
+            binding.loginBtn.isEnabled = loginConfig.codeActivation
+            binding.tvAccessQr.isVisible = loginConfig.qrActivation
+//            binding.tvLicenseCode.isVisible = loginConfig.licenseRecovery
+        } else {
+            binding.tvDescription.setText(R.string.eva_login_unavailable_msg)
+            binding.tvDescription.setTextColor(ContextCompat.getColor(mContext, R.color.toast_error_bg))
+            binding.etEmail.isEnabled = false
+            binding.etEmail.setHint(R.string.eva_code_entry_disable)
+            binding.emailInputLayout.alpha = 0.6f
+            binding.loginBtn.isEnabled = false
+            binding.tvAccessQr.isVisible = false
+            binding.tvLicenseCode.isVisible = false
+        }
+        binding.tvLicenseCode.isVisible = loginConfig?.licenseRecovery?: false
     }
 
     private fun initListener() {

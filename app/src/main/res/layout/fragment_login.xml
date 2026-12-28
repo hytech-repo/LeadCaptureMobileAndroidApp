@@ -112,14 +112,15 @@
                         android:text="Access with QR"
                         android:textColor="@color/subheading_text_color"
                         android:textSize="11dp"
-                        android:textStyle="normal" />
+                        android:textStyle="normal"
+                        android:visibility="gone" />
 
                     <Button
                         android:id="@+id/loginBtn"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="23dp"
-                        android:backgroundTint="@color/primary_color"
+                        android:layout_marginTop="20dp"
+                        android:backgroundTint="@drawable/enable_disable_selector_with_alpha"
                         android:fontFamily="@font/sf_pro_regular"
                         android:text="@string/submit"
                         android:textColor="@color/screen_bg_color"
@@ -130,13 +131,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="23dp"
+                        android:layout_marginTop="20dp"
                         android:fontFamily="@font/sf_pro_regular"
                         android:gravity="center"
                         android:text="@string/dont_have_license_code"
                         android:textColor="@color/primary_color"
                         android:textSize="13sp"
-                        android:textStyle="normal" />
+                        android:textStyle="normal"
+                        android:visibility="gone" />
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
 

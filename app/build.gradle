@@ -54,16 +54,16 @@ android {
     productFlavors {
         evaProd {
             applicationId "com.eva.lead.capture"
-            versionCode 37
-            versionName "26.11.1"
+            versionCode 5
+            versionName "26.12.1"
             dimension "client"
             resValue "string", "app_name", "LeadCapture"
-            buildConfigField("String", "BASE_URL", '"https://evaleads-dev.evareg.com"')
+            buildConfigField("String", "BASE_URL", '"https://evaleads-test.stage.evareg.com"')
         }
         evaStage {
             applicationId "com.eva.lead.capture"
-            versionCode 20
-            versionName "26.05.1"
+            versionCode 4
+            versionName "26.12.1"
             dimension "client"
             resValue "string", "app_name", "LeadCapture"
             buildConfigField("String", "BASE_URL", '"https://evaleads-dev.stage.evareg.com"')
