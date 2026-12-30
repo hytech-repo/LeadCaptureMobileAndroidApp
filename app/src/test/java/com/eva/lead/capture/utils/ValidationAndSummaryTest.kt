@@ -13,8 +13,13 @@ class ValidationAndSummaryTest {
         val regex = Regex(AppConstants.BARCODE_REGEX)
         assertTrue(regex.matches("A-0003"))
         assertTrue(regex.matches("EVA1024"))
+        assertTrue(regex.matches("97QMSB"))
+        assertTrue(regex.matches("GGE87Z"))
         assertFalse(regex.matches("{\"first_name\":\"John\"}"))
         assertFalse(regex.matches(""))
+        assertFalse(regex.matches("-ABC"))
+        assertFalse(regex.matches("ABC-"))
+        assertFalse(regex.matches("A--1"))
     }
 
     @Test
